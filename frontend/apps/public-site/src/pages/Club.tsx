@@ -1,24 +1,24 @@
+import { Icon } from "../components/primitives/Icon";
 import { Link } from "react-router-dom";
 import { gallery, gym } from "../lib/gymInfo";
-import { FinalCTA, LocationBlock } from "../components/BrandSections";
-import { HoursTicker } from "../components/layout/HoursTicker";
+import { ActivityCards, SectionHeading } from "../components/BrandSections";
 export function Club() {
   return (
     <>
       <section className="club-intro section">
         <div>
           <p className="eyebrow">Gym Park / Ezzahra</p>
-          <h1>
+          <h2 className="section-title">
             UN LIEU POUR
             <br />
             <em>ALLER PLUS LOIN.</em>
-          </h1>
+          </h2>
           <p>
             Musculation. Cardio. Coaching. Et cette énergie qui donne envie de
             revenir.
           </p>
-          <Link className="gp-button" to="/cours">
-            Découvrir les cours ↗
+          <Link className="gp-button" to="/#contact">
+            Nous contacter <Icon name="arrow" />
           </Link>
         </div>
         <figure>
@@ -31,7 +31,11 @@ export function Club() {
           </figcaption>
         </figure>
       </section>
-      <HoursTicker />
+      <section className="section classes-preview">
+        <SectionHeading label="L’énergie du collectif" title="PLUS FORTS. ENSEMBLE."
+          detail="Du cardio à la force, trouvez votre prochain rendez-vous avec le groupe." />
+        <ActivityCards />
+      </section>
       <section className="section">
         <div className="club-grid">
           {[
@@ -82,12 +86,10 @@ export function Club() {
             target="_blank"
             rel="noreferrer"
           >
-            Suivre @gym_park_ ↗
+            Suivre @gym_park_ <Icon name="arrow" />
           </a>
         </div>
       </section>
-      <LocationBlock />
-      <FinalCTA />
     </>
   );
 }

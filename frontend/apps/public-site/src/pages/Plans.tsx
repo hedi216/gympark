@@ -4,11 +4,11 @@ export function Plans() {
     <>
       <section className="page-intro section">
         <p className="eyebrow">Les abonnements Gym Park</p>
-        <h1>
+        <h2 className="section-title">
           VOTRE RYTHME.
           <br />
           <em>VOTRE FORMULE.</em>
-        </h1>
+        </h2>
         <p>Des tarifs clairs, pour trouver votre façon de vous entraîner.</p>
       </section>
       <section className="section page-body">

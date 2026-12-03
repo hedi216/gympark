@@ -1,3 +1,4 @@
+import { Icon } from "../components/primitives/Icon";
 import { Link } from "react-router-dom";
 export function Loyalty() {
   return (
@@ -19,7 +20,7 @@ export function Loyalty() {
           parrainages. Ils ne constituent pas des avantages acquis.
         </p>
         <Link className="gp-button" to="/espace-membre/fidelite">
-          Explorer la démonstration ↗
+          Explorer la démonstration <Icon name="arrow" />
         </Link>
       </div>
     </section>

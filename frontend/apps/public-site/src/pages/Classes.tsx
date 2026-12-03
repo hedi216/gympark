@@ -1,3 +1,4 @@
+import { Icon } from "../components/primitives/Icon";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "@gym-platform/api-client";
 import type { Course } from "@gym-platform/api-client";
@@ -73,7 +74,7 @@ export function Classes() {
                   />
                 ) : (
                   <div className="activity-art" aria-hidden="true">
-                    <span>{["↗", "✳", "↔", "◎"][i % 4]}</span>
+                    <span><Icon name={(["arrow", "asterisk", "horizontal", "target"] as const)[i % 4]} /></span>
                     <small>GP / {String(i + 1).padStart(2, "0")}</small>
                   </div>
                 )}
@@ -85,7 +86,7 @@ export function Classes() {
                   {c.womenOnly && (
                     <span className="demo-label">Séance femmes</span>
                   )}
-                  <a href="#planning">Voir les séances ↗</a>
+                  <a href="#planning">Voir les séances <Icon name="arrow" /></a>
                 </div>
               </article>
             ))}
@@ -101,7 +102,7 @@ export function Classes() {
           <h2>Une question sur les cours ?</h2>
           <p>L’équipe vous accompagne pour votre première séance.</p>
           <a className="gp-button outline" href={gym.phoneHref}>
-            Contacter l’accueil ↗
+            Contacter l’accueil <Icon name="arrow" />
           </a>
         </div>
       </section>

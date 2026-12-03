@@ -1,3 +1,4 @@
+import { Icon } from "../components/primitives/Icon";
 import { Link } from "react-router-dom";
 import { isPromotionVisible, gym } from "../lib/gymInfo";
 import { PromotionBlock } from "../components/BrandSections";
@@ -19,7 +20,7 @@ export function Offers() {
         ) : (
           <div className="empty-offer">
             <span className="large-symbol" aria-hidden="true">
-              ↗
+              <Icon name="arrow" />
             </span>
             <h2>Le prochain départ vous appartient.</h2>
             <p>
@@ -28,11 +29,11 @@ export function Offers() {
               connaître les offres du moment.
             </p>
             <div className="button-row">
-              <Link className="gp-button" to="/abonnements">
-                Voir les tarifs ↗
+              <Link className="gp-button" to="/#abonnements">
+                Voir les tarifs <Icon name="arrow" />
               </Link>
               <a className="text-link" href={gym.phoneHref}>
-                Appeler le club ↗
+                Appeler le club <Icon name="arrow" />
               </a>
             </div>
           </div>

@@ -2,20 +2,14 @@ import { RequireMember } from "./components/auth/RequireMember";
 import { ChangePassword } from "./pages/ChangePassword";
 import { MemberDataPage } from "./pages/member/MemberDataPage";
 import { MemberCourses, MemberReservations } from "./pages/member/MemberCourses";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { Header } from "./components/layout/Header";
 import { Footer } from "./components/layout/Footer";
-import { Classes } from "./pages/Classes";
 import { Home } from "./pages/Home";
 import { ComingSoon } from "./pages/ComingSoon";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
-import { Club } from "./pages/Club";
-import { Plans } from "./pages/Plans";
-import { Offers } from "./pages/Offers";
-import { Loyalty } from "./pages/Loyalty";
-import { Contact } from "./pages/Contact";
 import { LoyaltyDashboard } from "./pages/member/LoyaltyDashboard";
 import { Rewards } from "./pages/member/Rewards";
 import { Challenges } from "./pages/member/Challenges";
@@ -24,10 +18,42 @@ import { Notifications } from "./pages/member/Notifications";
 import { Support } from "./pages/member/Support";
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash, key } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (pathname !== "/") return;
+    // Anchor navigation owns the scroll position on the public landing page.
+    // Safari's automatic history restoration would otherwise override it.
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    let frame = 0;
+    const restoreAnchor = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (window.location.pathname === "/") {
+          document.getElementById(window.location.hash.slice(1) || "accueil")?.scrollIntoView();
+        }
+      });
+    };
+    window.addEventListener("popstate", restoreAnchor);
+    window.addEventListener("hashchange", restoreAnchor);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("popstate", restoreAnchor);
+      window.removeEventListener("hashchange", restoreAnchor);
+      window.history.scrollRestoration = previous;
+    };
   }, [pathname]);
+  useEffect(() => {
+    if (pathname !== "/" || !hash) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    // Run after the dialog closes and browser history restoration settles.
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, hash, key]);
   return null;
 }
 
@@ -42,12 +68,12 @@ function App() {
       <main id="main">
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/cours" element={<Classes />} />
-          <Route path="/le-club" element={<Club />} />
-          <Route path="/abonnements" element={<Plans />} />
-          <Route path="/offres" element={<Offers />} />
-          <Route path="/fidelite" element={<Loyalty />} />
-          <Route path="/contact" element={<Contact />} />
+          <Route path="/cours" element={<Navigate to="/#club" replace />} />
+          <Route path="/le-club" element={<Navigate to="/#club" replace />} />
+          <Route path="/abonnements" element={<Navigate to="/#abonnements" replace />} />
+          <Route path="/offres" element={<Navigate to="/#abonnements" replace />} />
+          <Route path="/fidelite" element={<Navigate to="/#club" replace />} />
+          <Route path="/contact" element={<Navigate to="/#contact" replace />} />
           <Route path="/connexion" element={<Login />} />
           <Route path="/rejoindre" element={<Signup />} />
           <Route path="/changer-mot-de-passe" element={<ChangePassword />} />

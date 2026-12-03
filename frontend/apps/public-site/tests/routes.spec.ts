@@ -70,8 +70,8 @@ test("mobile menu is keyboard accessible and restores focus", async ({
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await expect(toggle).toBeFocused();
   await toggle.click();
-  await page.getByRole("dialog").getByRole("link", { name: "Cours" }).click();
-  await expect(page).toHaveURL(/\/cours$/);
+  await page.getByRole("dialog").getByRole("link", { name: "04 Contact" }).click();
+  await expect(page).toHaveURL(/\/#contact$/);
   await expect(page.getByRole("dialog")).not.toBeVisible();
 });
 test("pricing choice and registration total follow the selected plan", async ({
@@ -88,10 +88,10 @@ test("pricing choice and registration total follow the selected plan", async ({
   );
   await page.goto("/offres");
   await expect(page.locator(".promotion-block")).toHaveCount(0);
-  await expect(page.locator(".empty-offer")).toBeVisible();
+  await expect(page).toHaveURL(/\/#abonnements$/);
   await page.goto("/cours");
-  await expect(page.locator(".schedule-days article")).toHaveCount(7);
-  await expect(page.locator(".session")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/#club$/);
+  await expect(page.locator(".activity-card")).toHaveCount(6);
 });
 test("capture desktop and mobile design", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });

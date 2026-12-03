@@ -1,3 +1,4 @@
+import { Icon } from "../components/primitives/Icon";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { gym, plans, priceFor } from "../lib/gymInfo";
@@ -47,10 +48,10 @@ export function Signup() {
         </div>
         <div className="button-row">
           <a className="gp-button" href={gym.phoneHref}>
-            Appeler l’accueil · {gym.phone} ↗
+            Appeler l’accueil · {gym.phone} <Icon />
           </a>
           <Link className="text-link" to="/connexion">
-            J’ai déjà mes accès ↗
+            J’ai déjà mes accès <Icon />
           </Link>
         </div>
       </div>

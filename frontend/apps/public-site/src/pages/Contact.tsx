@@ -1,3 +1,4 @@
+import { Icon } from "../components/primitives/Icon";
 import { dayLabels, gym, openingHours } from "../lib/gymInfo";
 import { LocationBlock } from "../components/BrandSections";
 import { useOpenStatus } from "../lib/useOpenStatus";
@@ -7,11 +8,11 @@ export function Contact() {
     <>
       <section className="page-intro section">
         <p className="eyebrow">Contact & horaires</p>
-        <h1>
+        <h2 className="section-title">
           ON SE RETROUVE
           <br />
           <em>À GYM PARK.</em>
-        </h1>
+        </h2>
         <p>
           Une question, une réservation Spinning, une première visite ?
           L’accueil est à votre écoute.
@@ -30,7 +31,7 @@ export function Contact() {
             target="_blank"
             rel="noreferrer"
           >
-            Instagram · @gym_park_ ↗
+            Instagram · @gym_park_ <Icon name="arrow" />
           </a>
           <div className="info-panel">
             <h3>Réserver un cours</h3>
@@ -39,7 +40,7 @@ export function Contact() {
               séances dédiées aux femmes sont à confirmer avec le club.
             </p>
             <a className="gp-button" href={gym.phoneHref}>
-              Réserver par téléphone ↗
+              Réserver par téléphone <Icon name="arrow" />
             </a>
           </div>
         </div>

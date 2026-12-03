@@ -1,18 +1,14 @@
+import { Icon } from "../components/primitives/Icon";
 import { Link } from "react-router-dom";
 import { gym } from "../lib/gymInfo";
 import { HoursTicker } from "../components/layout/HoursTicker";
-import {
-  ActivityCards,
-  FinalCTA,
-  LocationBlock,
-  PricingGrid,
-  PromotionBlock,
-  SectionHeading,
-} from "../components/BrandSections";
+import { FinalCTA } from "../components/BrandSections";
+import { Club } from "./Club";
+import { Plans } from "./Plans";
+import { Contact } from "./Contact";
 export function Home() {
-  return (
-    <>
-      <section className="hero">
+  return <>
+      <section className="hero" id="accueil">
         <img
           className="hero-image"
           src={gym.hero}
@@ -32,11 +28,11 @@ export function Home() {
           </h1>
           <p className="hero-subtitle">Training. Community. Progress.</p>
           <div className="button-row">
-            <Link className="gp-button" to="/abonnements">
-              Voir les abonnements <span>↗</span>
+            <Link className="gp-button" to="/#abonnements">
+              Voir les abonnements <span><Icon name="arrow" /></span>
             </Link>
-            <Link className="hero-secondary" to="/le-club">
-              <span>↗</span> Découvrir le club
+            <Link className="hero-secondary" to="/#club">
+              <span><Icon name="arrow" /></span> Découvrir le club
             </Link>
           </div>
           <div className="hero-pillars">
@@ -52,32 +48,12 @@ export function Home() {
           TRAIN HARD / GET STRONG / STAY TOGETHER
         </div>
         <a href="#abonnements" className="hero-scroll">
-          DÉFILER POUR DÉCOUVRIR <span>↓</span>
+          DÉFILER POUR DÉCOUVRIR <span><Icon name="down" /></span>
         </a>
       </section>
       <HoursTicker />
-      <section className="section" id="abonnements">
-        <SectionHeading
-          label="01 / Vos objectifs. Votre formule."
-          title="LE BON RYTHME COMMENCE ICI."
-          detail="Le matin, en accès libre ou à la séance : choisissez la formule qui vous ressemble."
-        />
-        <PricingGrid />
-      </section>
-      <div className="section promo-container">
-        <PromotionBlock />
-      </div>
-      <section className="section classes-preview">
-        <SectionHeading
-          label="02 / L’énergie du collectif"
-          title="PLUS FORTS. ENSEMBLE."
-          detail="Du cardio à la force, trouvez votre prochain rendez-vous avec le groupe."
-        />
-        <ActivityCards preview />
-        <Link className="text-link section-link" to="/cours">
-          Tous les cours & le planning ↗
-        </Link>
-      </section>
+      <section id="club" aria-label="Le Club">
+        <Club />
       <section className="section why-section">
         <div>
           <p className="eyebrow">03 / L’esprit Gym Park</p>
@@ -92,8 +68,8 @@ export function Home() {
             Un objectif personnel. Une énergie collective.
             <br />À Ezzahra, faites de l’entraînement votre rendez-vous.
           </p>
-          <Link className="text-link" to="/le-club">
-            Découvrir notre univers ↗
+          <Link className="text-link" to="/#club">
+            Découvrir notre univers <Icon name="arrow" />
           </Link>
         </div>
         <div className="why-list">
@@ -124,43 +100,9 @@ export function Home() {
           ))}
         </div>
       </section>
-      <section className="section member-preview">
-        <div>
-          <p className="eyebrow">04 / Votre espace membre</p>
-          <h2>
-            LE CLUB.
-            <br />
-            DANS VOTRE POCHE.
-          </h2>
-          <p>
-            Retrouvez votre abonnement, vos passages au club et vos paiements.
-            Consultez les cours et réservez votre prochaine séance.
-          </p>
-          <span className="demo-label">Accès remis par l’accueil</span>
-          <Link className="gp-button outline" to="/espace-membre">
-            Ouvrir mon espace ↗
-          </Link>
-        </div>
-        <div className="digital-preview">
-          <div>
-            <img src={gym.logo} alt="Gym Park" width="70" height="70" />
-            <span>ESPACE MEMBRE</span>
-          </div>
-          <p>
-            VOTRE PROGRESSION.
-            <br />
-            <strong>TOUJOURS AVEC VOUS.</strong>
-          </p>
-          <div className="preview-links">
-            <span>Abonnement ↗</span>
-            <span>Carte membre ↗</span>
-            <span>Assiduité ↗</span>
-            <span>Réservations ↗</span>
-          </div>
-        </div>
       </section>
-      <LocationBlock />
+      <section id="abonnements" aria-label="Abonnements"><Plans /></section>
+      <section id="contact" aria-label="Contact"><Contact /></section>
       <FinalCTA />
-    </>
-  );
+    </>;
 }

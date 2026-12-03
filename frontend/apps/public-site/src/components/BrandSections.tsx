@@ -1,3 +1,4 @@
+import { Icon } from "./primitives/Icon";
 import { Link } from "react-router-dom";
 import {
   activities,
@@ -101,9 +102,9 @@ export function PricingGrid() {
             </p>
             <Link
               className="plan-link"
-              to={`/rejoindre?plan=${plans.find((p) => p.accessMode === group.mode)!.id}`}
+              to="/#contact"
             >
-              Choisir cette formule <span>↗</span>
+              Choisir cette formule <span><Icon name="arrow" /></span>
             </Link>
           </article>
         ))}
@@ -142,7 +143,7 @@ export function PromotionBlock() {
         ))}
       </div>
       <a className="gp-button" href={gym.phoneHref}>
-        En parler à l’accueil ↗
+        En parler à l’accueil <Icon name="arrow" />
       </a>
     </section>
   );
@@ -153,7 +154,7 @@ export function ActivityCards({ preview = false }: { preview?: boolean }) {
       {activities.slice(0, preview ? 4 : undefined).map((activity, i) => (
         <article className="activity-card" key={activity.id}>
           <div className="activity-art" aria-hidden="true">
-            <span>{["↗", "✳", "↔", "◎", "×", "⚑"][i]}</span>
+            <span><Icon name={(["arrow", "asterisk", "horizontal", "target", "close", "flag"] as const)[i]} /></span>
             <small>GP / 0{i + 1}</small>
           </div>
           <div className="activity-copy">
@@ -162,9 +163,9 @@ export function ActivityCards({ preview = false }: { preview?: boolean }) {
             <p>{activity.description}</p>
             {activity.intensity && <p>Intensité : {activity.intensity}</p>}
             {activity.reservationRequired ? (
-              <a href={gym.phoneHref}>Réserver par téléphone ↗</a>
+              <a href={gym.phoneHref}>Réserver par téléphone <Icon name="arrow" /></a>
             ) : (
-              <Link to="/cours#planning">Voir les prochaines séances ↗</Link>
+              <Link to="/#contact">Se renseigner sur les séances <Icon name="arrow" /></Link>
             )}
           </div>
         </article>
@@ -197,7 +198,7 @@ export function LocationBlock() {
             target="_blank"
             rel="noreferrer"
           >
-            Itinéraire ↗
+            Itinéraire <Icon name="arrow" />
           </a>
           <a
             className="text-link"
@@ -205,19 +206,19 @@ export function LocationBlock() {
             target="_blank"
             rel="noreferrer"
           >
-            Instagram ↗
+            Instagram <Icon name="arrow" />
           </a>
         </div>
       </div>
       <div className="location-art">
         <span className="map-cross" aria-hidden="true">
-          ＋
+          <Icon name="plus" />
         </span>
         <p>GYM PARK</p>
         <strong>EZZAHRA</strong>
         <span>{gym.addressLine}</span>
         <a href={gym.mapsHref} target="_blank" rel="noreferrer">
-          Ouvrir Google Maps ↗
+          Ouvrir Google Maps <Icon name="arrow" />
         </a>
       </div>
     </section>
@@ -230,8 +231,8 @@ export function FinalCTA() {
       <h2>
         LET’S GET <span>STRONGER.</span>
       </h2>
-      <Link className="gp-button light" to="/rejoindre">
-        Rejoindre Gym Park ↗
+      <Link className="gp-button light" to="/#contact">
+        Rejoindre Gym Park <Icon name="arrow" />
       </Link>
     </section>
   );

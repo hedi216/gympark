@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import styles from "./Button.module.css";
@@ -32,7 +33,7 @@ export function Button({
       <>
         {children}
         <span className={styles.arrow} aria-hidden="true">
-          →
+          <Icon name="right" />
         </span>
       </>
     ) : (
