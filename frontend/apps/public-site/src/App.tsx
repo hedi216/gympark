@@ -1,24 +1,22 @@
+import { usePublicPricing } from "./lib/publicPricingContext";
+import { SpinningDashboard } from "./pages/spinning/Dashboard";
+import { SpinningBooking } from "./pages/spinning/Booking";
+import { SpinningReservations } from "./pages/spinning/Reservations";
 import { RequireMember } from "./components/auth/RequireMember";
 import { ChangePassword } from "./pages/ChangePassword";
-import { MemberDataPage } from "./pages/member/MemberDataPage";
-import { MemberCourses, MemberReservations } from "./pages/member/MemberCourses";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
+const TeamApp = lazy(() => import("../../admin-console/src/App"));
 import { Header } from "./components/layout/Header";
 import { Footer } from "./components/layout/Footer";
 import { Home } from "./pages/Home";
 import { ComingSoon } from "./pages/ComingSoon";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
-import { LoyaltyDashboard } from "./pages/member/LoyaltyDashboard";
-import { Rewards } from "./pages/member/Rewards";
-import { Challenges } from "./pages/member/Challenges";
-import { Referral } from "./pages/member/Referral";
-import { Notifications } from "./pages/member/Notifications";
-import { Support } from "./pages/member/Support";
 
 function ScrollToTop() {
   const { pathname, hash, key } = useLocation();
+  const { visible } = usePublicPricing();
   useEffect(() => {
     if (pathname !== "/") return;
     // Anchor navigation owns the scroll position on the public landing page.
@@ -30,7 +28,9 @@ function ScrollToTop() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         if (window.location.pathname === "/") {
-          document.getElementById(window.location.hash.slice(1) || "accueil")?.scrollIntoView();
+          document
+            .getElementById(window.location.hash.slice(1) || "accueil")
+            ?.scrollIntoView();
         }
       });
     };
@@ -50,55 +50,99 @@ function ScrollToTop() {
     }
     // Run after the dialog closes and browser history restoration settles.
     const frame = requestAnimationFrame(() => {
-      document.getElementById(hash.slice(1))?.scrollIntoView();
+      const target =
+        hash === "#abonnements" && !visible ? "contact" : hash.slice(1);
+      if (target !== hash.slice(1))
+        window.history.replaceState(window.history.state, "", "/#contact");
+      document.getElementById(target)?.scrollIntoView();
     });
     return () => cancelAnimationFrame(frame);
-  }, [pathname, hash, key]);
+  }, [pathname, hash, key, visible]);
   return null;
 }
 
 function App() {
+  const { visible } = usePublicPricing();
   const { pathname } = useLocation();
-  const isMemberArea = pathname.startsWith("/espace-membre");
+  const isAppArea =
+    pathname.startsWith("/espace-membre") ||
+    pathname.startsWith("/equipe") ||
+    ["/connexion", "/changer-mot-de-passe", "/mot-de-passe-oublie"].includes(
+      pathname,
+    );
+  useEffect(() => {
+    const manifest = document.querySelector<HTMLLinkElement>(
+      'link[rel="manifest"]',
+    );
+    if (manifest)
+      manifest.setAttribute(
+        "href",
+        isAppArea ? "/member.webmanifest" : "/site.webmanifest",
+      );
+  }, [isAppArea]);
 
+  const Content = pathname.startsWith("/equipe") ? "div" : "main";
   return (
     <>
       <ScrollToTop />
-      {!isMemberArea && <Header />}
-      <main id="main">
+      {!isAppArea && <Header />}
+      <Content id="main">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/cours" element={<Navigate to="/#club" replace />} />
           <Route path="/le-club" element={<Navigate to="/#club" replace />} />
-          <Route path="/abonnements" element={<Navigate to="/#abonnements" replace />} />
-          <Route path="/offres" element={<Navigate to="/#abonnements" replace />} />
+          <Route
+            path="/abonnements"
+            element={
+              <Navigate to={visible ? "/#abonnements" : "/#contact"} replace />
+            }
+          />
+          <Route
+            path="/offres"
+            element={
+              <Navigate to={visible ? "/#abonnements" : "/#contact"} replace />
+            }
+          />
           <Route path="/fidelite" element={<Navigate to="/#club" replace />} />
-          <Route path="/contact" element={<Navigate to="/#contact" replace />} />
+          <Route
+            path="/contact"
+            element={<Navigate to="/#contact" replace />}
+          />
+          <Route
+            path="/equipe/*"
+            element={
+              <Suspense
+                fallback={
+                  <p className="section loading-state">
+                    Chargement de votre espace…
+                  </p>
+                }
+              >
+                <TeamApp />
+              </Suspense>
+            }
+          />
           <Route path="/connexion" element={<Login />} />
           <Route path="/rejoindre" element={<Signup />} />
           <Route path="/changer-mot-de-passe" element={<ChangePassword />} />
           <Route element={<RequireMember />}>
-          <Route path="/espace-membre/cours" element={<MemberCourses />} />
-          <Route path="/espace-membre/reservations" element={<MemberReservations />} />
-          <Route path="/espace-membre" element={<MemberDataPage section="overview" />} />
-          <Route path="/espace-membre/abonnement" element={<MemberDataPage section="membership" />} />
-          <Route path="/espace-membre/carte" element={<MemberDataPage section="card" />} />
-          <Route path="/espace-membre/assiduite" element={<MemberDataPage section="attendance" />} />
-          <Route
-            path="/espace-membre/fidelite"
-            element={<LoyaltyDashboard />}
-          />
-          <Route path="/espace-membre/recompenses" element={<Rewards />} />
-          <Route path="/espace-membre/defis" element={<Challenges />} />
-          <Route path="/espace-membre/parrainage" element={<Referral />} />
-          <Route path="/espace-membre/paiements" element={<MemberDataPage section="payments" />} />
-          <Route path="/espace-membre/historique" element={<MemberDataPage section="history" />} />
-          <Route
-            path="/espace-membre/notifications"
-            element={<Notifications />}
-          />
-          <Route path="/espace-membre/support" element={<Support />} />
-          <Route path="/espace-membre/profil" element={<MemberDataPage section="profile" />} />
+            <Route path="/espace-membre" element={<SpinningDashboard />} />
+            <Route
+              path="/espace-membre/reserver"
+              element={<SpinningBooking />}
+            />
+            <Route
+              path="/espace-membre/reservations"
+              element={<SpinningReservations />}
+            />
+            <Route
+              path="/espace-membre/cours"
+              element={<Navigate to="/espace-membre/reserver" replace />}
+            />
+            <Route
+              path="/espace-membre/*"
+              element={<Navigate to="/espace-membre" replace />}
+            />
           </Route>
           <Route
             path="/mot-de-passe-oublie"
@@ -106,7 +150,7 @@ function App() {
               <ComingSoon
                 eyebrow="Mot de passe oublié"
                 title="Réinitialisation du mot de passe"
-                description="Contactez l’accueil : l’équipe vous remettra un nouveau mot de passe temporaire. Aucun mot de passe n’est envoyé par email."
+                description="Contactez l’accueil : l’équipe vous remettra un nouveau mot de passe temporaire."
               />
             }
           />
@@ -131,8 +175,8 @@ function App() {
             }
           />
         </Routes>
-      </main>
-      {!isMemberArea && <Footer />}
+      </Content>
+      {!isAppArea && <Footer />}
     </>
   );
 }

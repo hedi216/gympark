@@ -103,11 +103,12 @@ public class IntegrationTests(TestApp app) : IClassFixture<TestApp>
         Assert.DoesNotContain("email",sessions.ToString(),StringComparison.OrdinalIgnoreCase);
         Assert.True((await Post(staff,"class-series/generate")).IsSuccessStatusCode);
         Assert.Equal(3,(await Json(await anonymous.GetAsync(range))).GetArrayLength());
-        await Json(await Post(memberClient,$"me/class-reservations/{id}",new {memberId=Guid.NewGuid()}));
-        Assert.Equal(HttpStatusCode.Conflict,(await Post(memberClient,$"me/class-reservations/{id}")).StatusCode);
-        var clients=new List<HttpClient>();
-        for(int i=0;i<6;i++) {var p=await Json(await Post(staff,"members",new {email=$"race{i}@test.local"}));clients.Add(await Login($"race{i}@test.local",p.GetProperty("temporaryPassword").GetString()!));}
-        var race=await Task.WhenAll(clients.Select(c=>Post(c,$"me/class-reservations/{id}")));
+        Assert.Equal(HttpStatusCode.Gone,(await Post(memberClient,$"me/class-reservations/{id}",new {memberId=Guid.NewGuid()})).StatusCode);
+        await Json(await Post(staff,$"class-sessions/{id}/reservations",new {memberId}));
+        Assert.Equal(HttpStatusCode.Conflict,(await Post(staff,$"class-sessions/{id}/reservations",new {memberId})).StatusCode);
+        var clients=new List<HttpClient>();var raceMemberIds=new List<Guid>();
+        for(int i=0;i<6;i++) {var p=await Json(await Post(staff,"members",new {email=$"race{i}@test.local"}));clients.Add(await Login($"race{i}@test.local",p.GetProperty("temporaryPassword").GetString()!));raceMemberIds.Add(p.GetProperty("account").GetProperty("memberId").GetGuid());}
+        var race=await Task.WhenAll(raceMemberIds.Select(raceMemberId=>Post(staff,$"class-sessions/{id}/reservations",new {memberId=raceMemberId})));
         Assert.Single(race,r=>r.IsSuccessStatusCode);Assert.Equal(5,race.Count(r=>r.StatusCode==HttpStatusCode.Conflict));
         var full=await Json(await anonymous.GetAsync($"/api/class-sessions/{id}"));Assert.Equal(2,full.GetProperty("bookedCount").GetInt32());Assert.Equal(0,full.GetProperty("remainingPlaces").GetInt32());
         var edit=new {startsAt=full.GetProperty("startsAt").GetDateTime(),endsAt=full.GetProperty("endsAt").GetDateTime(),capacity=1};
@@ -121,7 +122,7 @@ public class IntegrationTests(TestApp app) : IClassFixture<TestApp>
         var participants=await Json(await staff.GetAsync($"/api/class-sessions/{id}/reservations"));Assert.Equal(2,participants.GetArrayLength());
         Assert.True((await Post(staff,$"class-sessions/{id}/cancel")).IsSuccessStatusCode);
         Assert.Equal("Cancelled",(await Json(await anonymous.GetAsync($"/api/class-sessions/{id}"))).GetProperty("status").GetString());
-        Assert.Equal(HttpStatusCode.Conflict,(await Post(memberClient,$"me/class-reservations/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict,(await Post(staff,$"class-sessions/{id}/reservations",new {memberId})).StatusCode);
         var reset=await Json(await Post(staff,$"members/{accountId}/reset-password"));
         Assert.Equal(HttpStatusCode.Unauthorized,(await memberClient.GetAsync("/api/auth/me")).StatusCode);
         using var resetClient=await Login("member@test.local",reset.GetProperty("temporaryPassword").GetString()!,false);

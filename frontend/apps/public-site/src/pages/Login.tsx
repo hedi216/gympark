@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ADMIN_URL, errorMessage, useAuth } from "@gym-platform/api-client";
+import { accountHome, errorMessage, useAuth } from "@gym-platform/api-client";
 import { AppDownloadButtons } from "@gym-platform/design-system";
 import { AuthLayout } from "../components/auth/AuthLayout";
 import { TextField } from "../components/primitives/TextField";
@@ -18,9 +18,7 @@ export function Login() {
     if (user) {
       if (user.mustChangePassword)
         navigate("/changer-mot-de-passe", { replace: true });
-      else if (user.role === "MEMBER")
-        navigate("/espace-membre", { replace: true });
-      else window.location.assign(ADMIN_URL);
+      else navigate(accountHome(user.role), { replace: true });
     }
   }, [user, navigate]);
   async function submit(e: FormEvent) {
@@ -61,8 +59,8 @@ export function Login() {
       }
     >
       <TextField
-        label="Email"
-        type="email"
+        label="Username ou e-mail"
+        type="text"
         value={email}
         onChange={setEmail}
         autoComplete="username"

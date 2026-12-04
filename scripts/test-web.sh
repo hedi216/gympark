@@ -14,7 +14,7 @@ export GYMPARK_JWT_KEY="$(openssl rand -hex 48)"
 export ASPNETCORE_ENVIRONMENT=Testing Database__AutoMigrate=true
 export Frontend__Origins__0=http://localhost:5190 Frontend__Origins__1=http://localhost:5192
 export Logging__LogLevel__Default=Warning
-export VITE_API_BASE_URL=http://localhost:5155/api VITE_PUBLIC_SITE_URL=http://localhost:5190 VITE_ADMIN_CONSOLE_URL=http://localhost:5192
+export VITE_API_BASE_URL=http://localhost:5155/api VITE_PUBLIC_SITE_URL=http://localhost:5190
 if command -v dotnet >/dev/null; then gympark_dotnet=$(command -v dotnet); else gympark_dotnet=/tmp/gym-park-dotnet/dotnet; fi
 "$gympark_dotnet" backend/src/GymPlatform.Api/bin/Debug/net8.0/GymPlatform.Api.dll --contentRoot "$PWD/backend/src/GymPlatform.Api" --urls http://localhost:5155 > .gympark/web-test-api.log 2>&1 &
 gympark_test_pid=$!
@@ -26,4 +26,4 @@ for i in $(seq 1 90); do
   sleep 1
 done
 cd frontend/apps/public-site
-npx playwright test --config playwright.acceptance.config.ts "$@"
+npx playwright test --config "${GYMPARK_PLAYWRIGHT_CONFIG:-playwright.acceptance.config.ts}" "$@"

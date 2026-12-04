@@ -1,12 +1,10 @@
+import { usePublicPricing } from "../lib/publicPricingContext";
 import { Icon } from "./primitives/Icon";
 import { Link } from "react-router-dom";
 import {
   activities,
   gym,
-  isPromotionVisible,
   plans,
-  priceFor,
-  promotion,
 } from "../lib/gymInfo";
 import type { Plan } from "../lib/gymInfo";
 export function SectionHeading({
@@ -29,11 +27,13 @@ export function SectionHeading({
   );
 }
 export function Price({ plan }: { plan: Plan }) {
-  const value = priceFor(plan);
+  const { data } = usePublicPricing();
+  const price = data?.prices.find(p => p.id === plan.id);
+  const value = { original: data?.promotionEnabled ? price?.standardPrice : undefined, price: price?.price };
   return (
     <span className="price">
-      {value.original && <del>{value.original} DT</del>}
-      <strong>{value.price}</strong> <small>DT</small>
+      {value.original !== undefined && <del>{value.original} DT</del>}
+      <strong>{value.price ?? "—"}</strong> <small>DT</small>
     </span>
   );
 }
@@ -118,35 +118,10 @@ export function PricingGrid() {
   );
 }
 export function PromotionBlock() {
-  if (!isPromotionVisible()) return null;
-  return (
-    <section className="promotion-block">
-      <div>
-        <p className="eyebrow">Offre Gym Park · annoncée le 28 août 2026</p>
-        <h2>{promotion.name}</h2>
-        <p>
-          Disponibilité à confirmer à l’accueil.{" "}
-          {promotion.endDate
-            ? `Jusqu’au ${promotion.endDate}.`
-            : "Aucune date de fin annoncée."}
-        </p>
-      </div>
-      <div className="promo-prices">
-        {promotion.prices.map((offer) => (
-          <div key={offer.planId}>
-            <span>
-              {plans.find((p) => p.id === offer.planId)?.durationLabel}
-            </span>
-            <del>{offer.originalPrice} DT</del>
-            <strong>{offer.promotionalPrice} DT</strong>
-          </div>
-        ))}
-      </div>
-      <a className="gp-button" href={gym.phoneHref}>
-        En parler à l’accueil <Icon name="arrow" />
-      </a>
-    </section>
-  );
+  const { data, error } = usePublicPricing();
+  if (error) return <p className="api-error">Tarifs indisponibles pour le moment. Contactez l’accueil.</p>;
+  if (!data?.visible || !data.promotionEnabled) return null;
+  return <section className="promotion-block"><div><p className="eyebrow">Offre Gym Park</p><h2>{data.promotionTitle}</h2>{data.promotionMode === "Percentage" && <p>−{data.percentage}% sur nos formules</p>}</div><div className="promo-prices">{data.prices.map(offer => <div key={offer.id}><span>{plans.find(p=>p.id===offer.id)?.name} · {plans.find(p=>p.id===offer.id)?.durationLabel}</span><del>{offer.standardPrice} DT</del><strong>{offer.price} DT</strong></div>)}</div><a className="gp-button" href={gym.phoneHref}>En parler à l’accueil <Icon name="arrow" /></a></section>;
 }
 export function ActivityCards({ preview = false }: { preview?: boolean }) {
   return (

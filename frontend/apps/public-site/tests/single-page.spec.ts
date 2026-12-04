@@ -102,3 +102,25 @@ test("smooth navigation settles on the requested section with normal motion", as
     await expect(page.locator(`.desktop-nav a[href="/#${anchor}"]`)).toHaveAttribute("aria-current", "location");
   }
 });
+
+test("hidden subscriptions adapt deep links and manual ScrollSpy without stale anchors", async ({ page }) => {
+  await page.route("**/api/public/pricing", route => route.fulfill({ json: { visible: false, promotionEnabled: false, promotionTitle: "", promotionMode: "Custom", percentage: 0, prices: [] } }));
+  await page.goto("/abonnements");
+  await expect(page.locator("#abonnements")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/#contact$/);
+  await expect(page.locator('.desktop-nav a[href="/#contact"]')).toContainText("03");
+  for (const id of ["club", "accueil", "contact", "club"]) {
+    await page.evaluate(anchor => document.getElementById(anchor)!.scrollIntoView({ behavior: "instant" }), id);
+    await expect(page.locator(`.desktop-nav a[href="/#${id}"]`)).toHaveAttribute("aria-current", "location");
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    expect(await page.locator("header").evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+  }
+  await page.goto("/#abonnements");
+  await expect(page).toHaveURL(/\/#contact$/);
+  await expect(page.locator('a[href="/#abonnements"], a[href="#abonnements"]')).toHaveCount(0);
+  const icon = await page.request.get("/apple-touch-icon.png");
+  expect(icon.ok()).toBe(true);
+  const bytes = await icon.body();
+  expect(bytes.readUInt32BE(16)).toBe(180);
+  expect(bytes.readUInt32BE(20)).toBe(180);
+});

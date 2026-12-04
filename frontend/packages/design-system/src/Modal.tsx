@@ -36,7 +36,7 @@ export function Modal({
       <div className="modal-head">
         <h2 id={id}>{title}</h2>
         <button type="button" onClick={onClose} aria-label="Fermer">
-          ✕
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </div>
       {children}

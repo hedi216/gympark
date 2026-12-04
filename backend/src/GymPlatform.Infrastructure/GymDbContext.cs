@@ -91,7 +91,9 @@ public class GymDbContext : DbContext
         account.Property(a => a.NormalizedEmail).HasMaxLength(254);
         account.Property(a => a.Role).HasMaxLength(16);
         account.HasIndex(a => a.NormalizedEmail).IsUnique();
-        account.HasIndex(a => a.Role).IsUnique().HasFilter("\"Role\" = 'ADMIN'");
+        account.HasIndex(a => a.Role);
+        account.Property(a => a.Username).HasMaxLength(100);
+        account.HasIndex(a => a.Username).IsUnique();
         account.HasIndex(a => a.MemberId).IsUnique().HasFilter("\"MemberId\" IS NOT NULL");
         account.HasIndex(a => a.StaffUserId).IsUnique().HasFilter("\"StaffUserId\" IS NOT NULL");
         account.HasOne(a => a.Member).WithOne().HasForeignKey<UserAccount>(a => a.MemberId).OnDelete(DeleteBehavior.Restrict);
@@ -115,6 +117,8 @@ public class GymDbContext : DbContext
             modelBuilder.Entity(type).HasOne(typeof(UserAccount), null).WithMany().HasForeignKey("CreatedByUserId").OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity(type).HasOne(typeof(UserAccount), null).WithMany().HasForeignKey("UpdatedByUserId").OnDelete(DeleteBehavior.Restrict);
         }
+        SpinningModel.Configure(modelBuilder);
+        PublicPricingModel.Configure(modelBuilder);
         // SQL Server and SQLite return DateTime with unspecified Kind; persisted instants are UTC.
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         foreach (var property in entity.GetProperties())

@@ -1,7 +1,9 @@
+import { usePublicPricing } from "../../lib/publicPricingContext";
 import { Icon } from "../primitives/Icon";
 import { Link } from "react-router-dom";
 import { gym } from "../../lib/gymInfo";
 export function Footer() {
+  const { visible } = usePublicPricing();
   return (
     <footer className="site-footer">
       <div className="footer-top">
@@ -16,7 +18,7 @@ export function Footer() {
         <nav aria-label="Pied de page">
           <Link to="/#accueil">Accueil</Link>
           <Link to="/#club">Le Club</Link>
-          <Link to="/#abonnements">Abonnements</Link>
+          {visible && <Link to="/#abonnements">Abonnements</Link>}
           <Link to="/#contact">Contact</Link>
           <a href={gym.instagram} target="_blank" rel="noreferrer">
             Instagram <Icon name="arrow" />

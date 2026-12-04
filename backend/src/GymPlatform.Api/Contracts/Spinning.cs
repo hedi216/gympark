@@ -1,0 +1,20 @@
+using System.ComponentModel.DataAnnotations;
+namespace GymPlatform.Api.Contracts;
+public record SpinBikeInput(Guid? BikeId, [Range(0, int.MaxValue)] int Row, [Range(0, int.MaxValue)] int Column);
+public record SpinLayoutInput([Required, MinLength(1)] List<SpinBikeInput> Bikes, Guid? BaseLayoutId = null);
+public record SpinSessionInput(Guid LayoutId, DateTimeOffset StartsAt, DateTimeOffset EndsAt);
+public record SpinBookInput(Guid BikeId);
+public record SpinAttendanceInput([Required, RegularExpression("Present|Absent")] string Status);
+public record SpinPolicyInput(bool CancellationEnabled, [Range(0, int.MaxValue)] int CancellationDeadlineHours, bool SanctionsEnabled = true, [Range(1, int.MaxValue)] int SanctionThreshold = 2);
+public record SpinBikeDto(Guid BikeId, int Number, int Row, int Column, string State);
+public record SpinCoachDto(string Label = "COACH", bool Reservable = false);
+public record SpinLayoutDto(Guid Id, SpinCoachDto Coach, List<SpinBikeDto> Bikes);
+public record SpinSessionDto(Guid Id, DateTime StartsAt, DateTime EndsAt, Guid LayoutId, int TotalPlaces, int AvailablePlaces, bool Cancelled = false);
+public record SpinSessionDetail(Guid Id, DateTime StartsAt, DateTime EndsAt, Guid LayoutId, int TotalPlaces, int AvailablePlaces, SpinCoachDto Coach, List<SpinBikeDto> Bikes);
+public record SpinReservationDto(Guid Id, Guid SessionId, Guid BikeId, int BikeNumber, DateTime StartsAt, DateTime EndsAt, string Status, bool CanCancel, string? CancellationReason);
+public record SpinDashboardDto(int TotalAbsences, int SanctionAbsences, bool BookingAllowed, int UpcomingCount, SpinReservationDto? NextReservation, bool SanctionsEnabled, int SanctionThreshold);
+
+public record SpinStaffBookInput(Guid MemberId, Guid BikeId);
+public record SpinScheduleInput(Guid LayoutId, DateOnly StartDate, DateOnly EndDate, List<int> Weekdays, TimeOnly StartTime, TimeOnly EndTime);
+public record SpinAttendanceEntry(Guid ReservationId, [Required, RegularExpression("Present|Absent")] string Status);
+public record SpinAttendanceBatch([Required] List<SpinAttendanceEntry> Entries);

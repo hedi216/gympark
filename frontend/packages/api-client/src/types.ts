@@ -9,6 +9,7 @@ export interface AuthUser {
   lastName: string;
 }
 export interface Account {
+  username: string;
   id: string;
   email: string;
   role: Role;
@@ -23,6 +24,9 @@ export interface Account {
   lastLoginAt: string | null;
 }
 export interface AccountInput {
+  username?: string;
+  isActive?: boolean;
+  isAdmin?: boolean;
   email: string;
   firstName?: string;
   lastName?: string;

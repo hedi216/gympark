@@ -1,6 +1,6 @@
 # Gym Park / GymPlatform
 
-Public website, member area and staff console for Gym Park, Ezzahra. React/TypeScript frontends, ASP.NET Core 8 API, EF Core 8 and **PostgreSQL 16+**. The approved dark branding and supplied assets are preserved.
+Public website, member area and staff console for Gym Park, Ezzahra. One React/TypeScript application, ASP.NET Core 8 API, EF Core 8 and **PostgreSQL 16+**. The approved dark branding and supplied assets are preserved.
 
 ## Local startup
 
@@ -13,54 +13,47 @@ scripts/start-api.sh
 
 The scripts create an isolated PostgreSQL cluster under ignored `.gympark/`, listening on localhost:55432, with a generated database password. API: http://localhost:5154. Development startup applies PostgreSQL migrations. The scripts use the installed `dotnet`, with a fallback to the temporary SDK at `/tmp/gym-park-dotnet/dotnet` on this workstation.
 
-In separate terminals:
+Start the unified application:
 
 ```sh
 cd frontend
 npm ci
-npm run dev:public   # http://localhost:5180 — public site + member area
-npm run dev:admin    # http://localhost:5182 — administrator / employee console
-npm run dev:portal   # http://localhost:5181 — optional link to authoritative member area
+npm run dev:public   # http://localhost:5180 — website and all account roles
 ```
 
 ### Initial administrator
 
-On the **first** API startup only, bootstrap creates `admin@gympark.local` and prints its randomly generated temporary password. Retrieve that initial output locally:
+On a **new database**, set `GYMPARK_BOOTSTRAP_ADMIN_EMAIL` and `GYMPARK_BOOTSTRAP_ADMIN_TEMP_PASSWORD` in the API process environment before the first startup. Use a secure password of at least 12 characters including uppercase, lowercase, digit and symbol. The application never logs this credential. On an existing database, bootstrap preserves the accounts and passwords.
 
-```sh
-sed -n '/GYMPARK FIRST SETUP/,+2p' .gympark/api.log
-```
+Open http://localhost:5180/connexion and sign in using the configured email. Choose a new password on the mandatory change screen. Login accepts either username or email. Temporary credentials expire after 72 hours by default (`Auth__TemporaryPasswordHours`, 1–8760 hours). Staff can issue a new temporary password manually; this invalidates previous sessions.
 
-Open http://localhost:5182/connexion, enter that email/password, then choose a personal password on the mandatory change screen. Minimum: 12 characters, uppercase, lowercase, digit and symbol. The temporary password stops working after the change. Delete the private first-setup log after saving/changing the credential. Restarting the API does not reset or create another administrator. This output is never available through HTTP. Do not share or commit `.gympark/`.
+## Operational flow — phase 2
 
-## Operational flow
+1. Administrator: manage **Employés**, including the administrator checkbox. The last active administrator cannot be deactivated or demoted, including concurrent changes.
+2. Administrator or employee: create **Adhérents** with first name, last name, unique username, email, phone and active status. The suggested username handles accents and duplicates. Copy the one-time credentials, open a prefilled WhatsApp message, or send via configured SMTP. Opening WhatsApp does not mean a message was sent.
+3. Open **Salle de Spinning**, add rows/bikes, select a bike to remove it, preview and save. Existing future reservations protect their bikes from removal; published session plans remain immutable.
+4. Open **Séances de Spinning** and choose a single date or a bounded recurring period with weekdays and Tunis local times. Preview the count, then confirm. The server rejects room overlaps atomically.
+5. Use **Réservations et présences** to book for a member under the same eligibility rules, record attendance after a session ends, or correct a mistaken attendance status. Reset sanctions from the member profile; total absences remain intact.
+6. Administrator: use **Paramètres** for sanctions/cancellation and public prices/promotions/visibility. Changes persist in PostgreSQL and refresh in the member/public UI on focus and every 15 seconds while visible. **Historique des actions** provides the audit trail without passwords or technical secrets.
 
-1. Administrator: open **Adhérents** or **Employés**, create an account, copy the temporary password shown once.
-2. Give those access details to the person. No email is sent. They must change the password at first login.
-3. Administrator or employee: open **Cours**, create a course with **Cours actif** and **Visible publiquement** checked, then **Programmer des séances**.
-4. Choose a single occurrence, daily recurrence, or weekdays; set dates, Tunis time and capacity, then save.
-5. The materialized sessions immediately feed public `/cours`, member `/espace-membre/cours` and staff planning. Navigate to the relevant week. The public planner refreshes on tab focus/visibility and every 30 seconds while visible.
-6. Members book/cancel from the planner. Staff use **Participants** to view or manage bookings. Full/cancelled sessions cannot be booked; participant identities are never public.
-
-Creating a course alone adds the catalog entry; publishing dates requires a schedule. There is no fabricated timetable or production sample data.
+The member area has only Accueil, Réserver and Mes réservations. No artificial room, timetable or production sample data is created. Existing legacy business records remain in the database, but their old administrative screens have been removed.
 
 ## Configuration and deployment
 
-`config/gym-park.json` remains the source for branding, supplied asset paths, contacts, Tunis timezone, opening hours, official subscription variants, registration fee and promotion. Rebuild after editing this file. The old `classSessions` configuration is no longer the planner's source: operational courses/schedules come from PostgreSQL.
+`config/gym-park.json` remains the source for branding, supplied asset paths, contacts, Tunis timezone, opening hours, official subscription variants and registration fee. Rebuild after editing this file. Public standard prices, promotions and section visibility are now persisted in PostgreSQL and managed from Paramètres, without rebuilding. The old `classSessions` configuration is no longer the planner's source: operational courses/schedules come from PostgreSQL.
 
-Frontend build-time variables, in each app's `.env.local`:
+Optional frontend build-time variables in `.env.local` (development defaults use the current browser hostname):
 
 ```dotenv
 VITE_API_BASE_URL=http://localhost:5154/api
 VITE_PUBLIC_SITE_URL=http://localhost:5180
-VITE_ADMIN_CONSOLE_URL=http://localhost:5182
 ```
 
 Production backend configuration:
 
 - `ConnectionStrings__GymDb`: PostgreSQL connection string, including deployment-appropriate TLS settings.
 - `GYMPARK_JWT_KEY`: persistent cryptographically random signing secret, at least 32 bytes.
-- `GYMPARK_BOOTSTRAP_ADMIN_EMAIL` and `GYMPARK_BOOTSTRAP_ADMIN_TEMP_PASSWORD`: first administrator only; supply through your secret manager, then remove the bootstrap password after use.
+- `GYMPARK_BOOTSTRAP_ADMIN_EMAIL` and `GYMPARK_BOOTSTRAP_ADMIN_TEMP_PASSWORD`: required for the first administrator on an empty database; supply through your secret manager, then remove the bootstrap password after use.
 - `Frontend__Origins__0`, `Frontend__Origins__1`, etc.: exact permitted frontend origins.
 - `Booking__RequireActiveSubscription=true` once the club has imported/validated memberships. Default false; inactive/suspended accounts are always rejected.
 - `Database__AutoMigrate`: default false outside development. Prefer applying reviewed migrations before starting production.
@@ -73,6 +66,9 @@ PostgreSQL context: `PostgresGymDbContext`. Provider-specific migrations:
 
 - `20261002195534_InitialPostgres`: equivalent baseline for PostgreSQL.
 - `20261002195536_AuthenticationAndCourses`: additive accounts/auth, course series/sessions/reservations and plan semantics.
+- `20261203194845_SpinningReservations`: immutable layouts, bike reservations, counters and audit.
+- `20261204045620_SpinningAdministration`: usernames, temporary-password expiry, multiple admins, session cancellation, sanction epochs, configurable policies and public pricing.
+- `20261204054428_AccountSearch`: normalized search text populated at startup.
 
 ```sh
 # Install dotnet-ef 8.x if needed, then from repository root:
@@ -84,7 +80,7 @@ dotnet ef database update --context PostgresGymDbContext \
 
 The original SQL Server initial migration is intact. `20261002195539_AuthenticationAndCoursesSqlServer` provides the additive schema path for an existing SQL Server database, but the running application now uses PostgreSQL. SQL Server-to-PostgreSQL data transfer is a separate operator-managed step; no automatic destructive conversion is performed. The SQL Server migration has not been executed against a SQL Server instance in this phase.
 
-Legacy member/staff profiles are imported into centralized `UserAccount` identities at startup. Duplicate/invalid normalized emails or multiple legacy administrators stop import atomically for correction. Legacy columns remain intact. Imported members require a staff password reset; an unrecognized legacy administrator hash requires the configured bootstrap temporary password for recovery. Recognized ASP.NET Identity staff hashes can be retained, with mandatory password change.
+Legacy member/staff profiles are imported into centralized `UserAccount` identities at startup. Duplicate/invalid normalized emails stop import atomically for correction. Multiple administrators are supported; the last active administrator is protected. Legacy columns remain intact. Imported members require a staff password reset; an unrecognized legacy administrator hash requires the configured bootstrap temporary password for recovery. Recognized ASP.NET Identity staff hashes can be retained, with mandatory password change.
 
 ## Verification
 
@@ -104,10 +100,33 @@ Backend tests create/drop isolated PostgreSQL test databases using the configure
 
 ## Scope and remaining demos
 
-Authoritative member experience: public-site `/espace-membre`. The separate member-portal is a link shell. Authentication, profile, subscriptions, payment records, attendance, courses and reservations use the backend. Staff payments/presences/subscriptions are manual records, without bank charges, reconciliation or QR hardware integration.
+A single `/connexion` form opens `/equipe` for administrators/employees and `/espace-membre` for members on the same origin. The main application compiles the existing team components directly; it does not embed or navigate to a second platform. Legacy `admin-console` and `member-portal` entry builds only redirect to the main application. They are optional and require `VITE_PUBLIC_SITE_URL` when hosted on a different production origin. The current interface only exposes Spinning reservations, cancellation and absence counters. Legacy subscription/payment/check-in data and APIs are preserved; their screens are no longer part of the phase 2 console.
 
 Loyalty, rewards, challenges, referral, notifications and support remain explicitly labelled, isolated demonstrations. There is no waitlist, class attendance/no-show tracking, email delivery or reservation notification. Recurrence edits support an individual occurrence or future series; past history is retained. Sessions with bookings or individual overrides are preserved during series changes. Active membership checks currently verify dates/status, not morning access windows or session-pack consumption.
 
-The August promotion stays disabled pending business confirmation. Legal documents, real gallery images and loyalty policies remain future work.
+The initial promotion is disabled; administrators can configure its title, mode, values and visibility. Legal documents and real gallery images remain outside this phase.
 
 See [IMPLEMENTATION.md](IMPLEMENTATION.md) for the detailed phase-2 report, API routes, security choices and validation results.
+
+## Phase 2 verification and SMTP
+
+See the French phase 2 report in `IMPLEMENTATION.md` for the complete API list, migrations, permissions matrix and Mac/iPhone procedure.
+
+```sh
+source .gympark/database.env
+dotnet test backend/tests/GymPlatform.Tests
+npm --prefix frontend run build --workspaces --if-present
+npm --prefix frontend run lint --workspaces --if-present
+GYMPARK_PLAYWRIGHT_CONFIG=playwright.administration.config.ts scripts/test-web.sh
+GYMPARK_PLAYWRIGHT_CONFIG=playwright.spinning.config.ts scripts/test-web.sh
+```
+
+Configure SMTP only in the API process environment or secret manager:
+
+- `Smtp__Host`, `Smtp__Port` (default 587), `Smtp__EnableSsl` (default true; STARTTLS).
+- `Smtp__Username`, `Smtp__Password` if authentication is required.
+- `Smtp__From` (authorized sender address).
+- `Frontend__PublicUrl` (single absolute application URL included in emails for every role; `Frontend__AdminUrl` is no longer used).
+- `Auth__TemporaryPasswordHours` (default 72).
+
+No SMTP credentials are stored in source, and no emails are sent automatically at account creation. The delivery button checks the current temporary-password hash and reports SMTP acceptance or failure. Acceptance does not guarantee inbox delivery. In tests, a local SMTP stub accepts/rejects messages without sending anything externally.

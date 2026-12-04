@@ -7,12 +7,17 @@ import {
   Route,
   Routes,
 } from "react-router-dom";
-import { PUBLIC_URL, errorMessage, useAuth } from "@gym-platform/api-client";
+import { errorMessage, useAuth } from "@gym-platform/api-client";
 import config from "../../../../config/gym-park.json" with { type: "json" };
-import { StaffLogin, StaffChangePassword } from "./AuthPages";
 import { AccountsPage } from "./pages/AccountsPage";
-import { CoursesPage } from "./pages/CoursesPage";
-import { OperationsPage, Overview, Settings } from "./pages/OperationsPage";
+import { RoomPage } from "./pages/RoomPage";
+import { SessionsPage } from "./pages/SessionsPage";
+import { ReservationsPage } from "./pages/ReservationsPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { OverviewPage } from "./pages/OverviewPage";
+import { AuditPage } from "./pages/AuditPage";
+import { Icon } from "./management";
+
 import "./App.css";
 function Guard({ admin = false }: { admin?: boolean }) {
   const { user, loading, error, refresh } = useAuth();
@@ -28,17 +33,15 @@ function Guard({ admin = false }: { admin?: boolean }) {
   if (!user) return <Navigate to="/connexion" replace />;
   if (user.mustChangePassword)
     return <Navigate to="/changer-mot-de-passe" replace />;
-  if (user.role === "MEMBER" || (admin && user.role !== "ADMIN"))
+  if (user.role === "MEMBER") return <Navigate to="/espace-membre" replace />;
+  if (admin && user.role !== "ADMIN")
     return (
       <div className="content">
         <h1>Accès refusé</h1>
         <p>Cette rubrique n’est pas autorisée pour votre compte.</p>
-        <a
-          className="action-button"
-          href={user.role === "MEMBER" ? `${PUBLIC_URL}/espace-membre` : "/"}
-        >
+        <Link className="action-button" to="/equipe">
           Retour à mon espace
-        </a>
+        </Link>
       </div>
     );
   return <Outlet />;
@@ -46,29 +49,50 @@ function Guard({ admin = false }: { admin?: boolean }) {
 function Shell() {
   const { user, logout } = useAuth();
   const [error, setError] = useState("");
+  const [open, setOpen] = useState(false);
   const links = [
-    ["/", "Vue d’ensemble"],
-    ["/adherents", "Adhérents"],
-    ["/abonnements", "Abonnements"],
-    ["/presences", "Présences"],
-    ["/paiements", "Paiements"],
-    ["/cours", "Cours"],
-    ["/reservations", "Réservations"],
-    ...(user?.role === "ADMIN" ? [["/employes", "Employés"]] : []),
-    ["/parametres", "Paramètres"],
+    ["/", "Tableau de bord", "home"],
+    ["/adherents", "Adhérents", "users"],
+    ...(user?.role === "ADMIN" ? [["/employes", "Employés", "users"]] : []),
+    ["/salle", "Salle de Spinning", "bike"],
+    ["/seances", "Séances de Spinning", "calendar"],
+    ["/reservations", "Réservations et présences", "check"],
+    ...(user?.role === "ADMIN"
+      ? [
+          ["/parametres", "Paramètres", "settings"],
+          ["/historique", "Historique des actions", "history"],
+        ]
+      : []),
   ];
   return (
     <div className="shell">
-      <aside>
-        <a href={PUBLIC_URL}>
+      <aside className={open ? "nav-open" : ""}>
+        <Link to="/">
           <img src={config.logo} alt="Gym Park" width="85" height="85" />
-        </a>
-        <p className="eyebrow">Console administration</p>
-        <nav aria-label="Navigation équipe">
-          {links.map(([to, label]) => (
-            <NavLink end={to === "/"} key={to} to={to}>
+        </Link>
+        <p className="eyebrow">
+          {user?.role === "ADMIN" ? "Espace administrateur" : "Espace employé"}
+        </p>
+        <button
+          className="staff-menu"
+          aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-expanded={open}
+          aria-controls="staff-nav"
+          onClick={() => setOpen(!open)}
+        >
+          <Icon name={open ? "close" : "menu"} />
+          Menu
+        </button>
+        <nav id="staff-nav" aria-label="Navigation équipe">
+          {links.map(([to, label, icon]) => (
+            <NavLink
+              end={to === "/"}
+              key={to}
+              to={to === "/" ? "/equipe" : `/equipe${to}`}
+              onClick={() => setOpen(false)}
+            >
+              <Icon name={icon} />
               {label}
-              <span>↗</span>
             </NavLink>
           ))}
         </nav>
@@ -78,7 +102,7 @@ function Shell() {
         >
           Se déconnecter
         </button>
-        <a href={PUBLIC_URL}>Retour au site ↗</a>
+        <Link to="/">Retour au site</Link>
       </aside>
       <main>
         <header>
@@ -103,48 +127,62 @@ function Shell() {
 }
 export default function App() {
   return (
-    <Routes>
-      <Route path="/connexion" element={<StaffLogin />} />
-      <Route path="/changer-mot-de-passe" element={<StaffChangePassword />} />
-      <Route element={<Guard />}>
-        <Route element={<Shell />}>
-          <Route index element={<Overview />} />
-          <Route path="/adherents" element={<AccountsPage kind="members" />} />
-          <Route element={<Guard admin />}>
+    <div className="team-app">
+      <Routes>
+        <Route
+          path="connexion"
+          element={<Navigate to="/connexion" replace />}
+        />
+        <Route
+          path="changer-mot-de-passe"
+          element={<Navigate to="/changer-mot-de-passe" replace />}
+        />
+        <Route element={<Guard />}>
+          <Route element={<Shell />}>
+            <Route index element={<OverviewPage />} />
             <Route
-              path="/employes"
-              element={<AccountsPage kind="employees" />}
+              path="adherents"
+              element={<AccountsPage key="members" kind="members" />}
+            />
+            <Route element={<Guard admin />}>
+              <Route
+                path="employes"
+                element={<AccountsPage key="employees" kind="employees" />}
+              />
+              <Route path="parametres" element={<SettingsPage />} />
+              <Route path="historique" element={<AuditPage />} />
+            </Route>
+            <Route path="salle" element={<RoomPage />} />
+            <Route path="seances" element={<SessionsPage />} />
+            <Route path="reservations" element={<ReservationsPage />} />
+            <Route
+              path="cours"
+              element={<Navigate to="/equipe/seances" replace />}
+            />
+            <Route
+              path="presences"
+              element={<Navigate to="/equipe/reservations" replace />}
+            />
+            <Route
+              path="abonnements"
+              element={<Navigate to="/equipe" replace />}
+            />
+            <Route
+              path="paiements"
+              element={<Navigate to="/equipe" replace />}
+            />
+            <Route
+              path="*"
+              element={
+                <>
+                  <h1>Page introuvable</h1>
+                  <Link to="/equipe">Retour à l’accueil</Link>
+                </>
+              }
             />
           </Route>
-          <Route path="/cours" element={<CoursesPage />} />
-          <Route
-            path="/reservations"
-            element={<CoursesPage reservationsOnly />}
-          />
-          <Route
-            path="/abonnements"
-            element={<OperationsPage section="subscriptions" />}
-          />
-          <Route
-            path="/presences"
-            element={<OperationsPage section="attendance" />}
-          />
-          <Route
-            path="/paiements"
-            element={<OperationsPage section="payments" />}
-          />
-          <Route path="/parametres" element={<Settings />} />
-          <Route
-            path="*"
-            element={
-              <>
-                <h1>Page introuvable</h1>
-                <Link to="/">Retour à l’accueil</Link>
-              </>
-            }
-          />
         </Route>
-      </Route>
-    </Routes>
+      </Routes>
+    </div>
   );
 }

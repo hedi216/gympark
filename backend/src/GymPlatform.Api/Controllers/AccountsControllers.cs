@@ -10,7 +10,9 @@ namespace GymPlatform.Api.Controllers;
 [ApiController]
 public abstract class AccountsController(AccountService service, string role) : ControllerBase
 {
-    [HttpGet] public Task<PageDto<AccountDto>> List(string? search, bool? active, int page = 1, int pageSize = 20) => service.List(role, search, active, page, pageSize);
+    [HttpGet] public Task<PageDto<AccountDto>> List(string? search, bool? active, int page = 1, int pageSize = 20, bool sanctioned = false) => service.List(role, search, active, page, pageSize, sanctioned);
+    [HttpGet("suggest-username")] public async Task<object> Suggest(string? firstName, string? lastName) => new { username = await service.Suggest(firstName, lastName) };
+    [HttpPost("{id:guid}/send-credentials")] public Task<object> Email(Guid id, CredentialEmailInput input, [FromServices] CredentialDelivery delivery) => delivery.Send(id, role, input, User.UserId());
     [HttpGet("{id:guid}")] public async Task<AccountDto> Get(Guid id) => AccountService.Dto(await service.Find(id, role));
     [HttpPost] public Task<ProvisionedAccountDto> Create(CreateAccountRequest input) => service.Create(input, role, User.UserId());
     [HttpPut("{id:guid}")] public Task<AccountDto> Edit(Guid id, EditProfileRequest input) => service.Edit(id, role, input, User.UserId());

@@ -41,6 +41,6 @@ public class ClassSessionsController(CourseService courses, BookingService booki
 public class MyReservationsController(BookingService bookings) : ControllerBase
 {
     [HttpGet] public Task<List<ReservationDto>> List() => bookings.List(null, User.OwnMemberId(), false);
-    [HttpPost("{sessionId:guid}")] public Task<ReservationDto> Book(Guid sessionId) => bookings.Book(sessionId, User.OwnMemberId(), User.UserId(), false);
+    [HttpPost("{sessionId:guid}")] public Task<ReservationDto> Book(Guid sessionId) => throw new ApiException(410, "Les réservations adhérent se font désormais dans l’espace Spinning.");
     [HttpDelete("{sessionId:guid}")] public async Task<IActionResult> Cancel(Guid sessionId) { await bookings.Cancel(sessionId, User.OwnMemberId(), User.UserId()); return NoContent(); }
 }

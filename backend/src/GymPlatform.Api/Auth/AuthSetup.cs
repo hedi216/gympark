@@ -54,7 +54,7 @@ public static class AuthSetup
                     var db = context.HttpContext.RequestServices.GetRequiredService<GymDbContext>();
                     if (!Guid.TryParse(context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Jti), out var id)) { context.Fail("Session invalid."); return; }
                     var session = await db.AuthSessions.Include(s => s.UserAccount).ThenInclude(a => a.Member).SingleOrDefaultAsync(s => s.Id == id);
-                    if (session is null || session.RevokedAt != null || session.ExpiresAt <= DateTime.UtcNow || !session.UserAccount.IsActive || session.Version != session.UserAccount.SessionVersion || session.UserAccount.Member?.IsSuspended == true)
+                    if (session is null || session.RevokedAt != null || session.ExpiresAt <= DateTime.UtcNow || !session.UserAccount.IsActive || session.Version != session.UserAccount.SessionVersion || session.UserAccount.Member?.IsSuspended == true || (session.UserAccount.MustChangePassword && session.UserAccount.TemporaryPasswordExpiresAt <= context.HttpContext.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime))
                     { context.Fail("Session revoked or expired."); return; }
                     // Build authorization claims from current database state, never stale token role claims.
                     context.Principal = new ClaimsPrincipal(new ClaimsIdentity(AuthService.Claims(session.UserAccount, session.Id), JwtBearerDefaults.AuthenticationScheme, ClaimTypes.NameIdentifier, ClaimTypes.Role));

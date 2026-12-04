@@ -3,18 +3,21 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { usePublicNavigation } from "../../lib/usePublicNavigation";
 import { gym } from "../../lib/gymInfo";
-const links = [
+import { usePublicPricing } from "../../lib/publicPricingContext";
+const allLinks = [
   ["/#accueil", "Accueil"],
   ["/#club", "Le Club"],
   ["/#abonnements", "Abonnements"],
   ["/#contact", "Contact"],
 ];
 export function Header() {
+  const { visible } = usePublicPricing();
+  const links = allLinks.filter(([to]) => visible || to !== "/#abonnements");
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const header = useRef<HTMLElement>(null);
   const nav = useRef<HTMLElement>(null);
-  const { active, scrolled } = usePublicNavigation(pathname === "/", header);
+  const { active, scrolled } = usePublicNavigation(pathname === "/", header, visible);
   const [indicator, setIndicator] = useState({ left: 0, width: 0 });
   useEffect(() => {
     const update = () => {
@@ -26,7 +29,7 @@ export function Header() {
     if (nav.current) observer.observe(nav.current);
     nav.current?.querySelectorAll("a").forEach(link => observer.observe(link));
     return () => observer.disconnect();
-  }, [active]);
+  }, [active, visible]);
   const dialog = useRef<HTMLDialogElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {

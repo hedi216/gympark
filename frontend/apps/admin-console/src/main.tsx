@@ -1,16 +1,12 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
-import { AuthProvider } from "@gym-platform/api-client";
-import "./index.css";
-import "@gym-platform/design-system/src/functional.css";
-import App from "./App";
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
-  </StrictMode>,
+import { PUBLIC_URL } from "@gym-platform/api-client";
+const path = window.location.pathname;
+const target = [
+  "/connexion",
+  "/changer-mot-de-passe",
+  "/mot-de-passe-oublie",
+].includes(path)
+  ? path
+  : `/equipe${path === "/" ? "" : path}`;
+window.location.replace(
+  `${PUBLIC_URL}${target}${window.location.search}${window.location.hash}`,
 );

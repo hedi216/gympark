@@ -1,173 +1,76 @@
-import { useCallback, useEffect, useState } from "react";
-import type { FormEvent } from "react";
-import { api, errorMessage, useAuth } from "@gym-platform/api-client";
-import type {
-  Account,
-  AccountInput,
-  MemberData,
-  Page,
-  ProvisionedAccount,
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  api,
+  request,
+  PUBLIC_URL,
+  type Account,
+  type AccountInput,
+  type ProvisionedAccount,
+  type Page,
 } from "@gym-platform/api-client";
 import { Modal } from "@gym-platform/design-system";
+import {
+  useResource,
+  useAction,
+  Feedback,
+  ActionFeedback,
+  dateLabel,
+  statusLabel,
+  type MemberDetail,
+} from "../management";
 type Kind = "members" | "employees";
 export function AccountsPage({ kind }: { kind: Kind }) {
-  const { user } = useAuth();
-  const [data, setData] = useState<Page<Account>>({
-    items: [],
-    total: 0,
-    page: 1,
-    pageSize: 20,
+  const [search, setSearch] = useState(""),
+    [filter, setFilter] = useState(""),
+    [page, setPage] = useState(1),
+    [edit, setEdit] = useState<Account | "new" | null>(null),
+    [detail, setDetail] = useState<Account | null>(null),
+    [secret, setSecret] = useState<ProvisionedAccount | null>(null),
+    [confirm, setConfirm] = useState<{
+      account: Account;
+      action: "reset" | "status" | "sanction";
+    } | null>(null);
+  const query = new URLSearchParams({
+    search,
+    page: String(page),
+    ...(filter === "sanctioned"
+      ? { sanctioned: "true" }
+      : filter
+        ? { active: filter }
+        : {}),
   });
-  const [search, setSearch] = useState("");
-  const [active, setActive] = useState("");
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [edit, setEdit] = useState<Account | "new" | null>(null);
-  const [form, setForm] = useState<AccountInput>({
-    email: "",
-    firstName: "",
-    lastName: "",
-    phone: "",
-  });
-  const [createKind, setCreateKind] = useState<Kind>(kind);
-  const [secret, setSecret] = useState<ProvisionedAccount | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState<{
-    account: Account;
-    action: "reset" | "status";
-  } | null>(null);
-  const [detail, setDetail] = useState<Account | null>(null);
-  const [member, setMember] = useState<MemberData | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setData(
-        await api
-          .accounts(kind)
-          .list(
-            new URLSearchParams({
-              search,
-              page: String(page),
-              ...(active ? { active } : {}),
-            }).toString(),
-          ),
-      );
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [kind, search, page, active]);
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), 180);
-    return () => clearTimeout(timer);
-  }, [load]);
-  useEffect(() => {
-    setPage(1);
-    setSearch("");
-    setActive("");
-  }, [kind]);
-  function open(account: Account | "new") {
-    setError("");
-    setCreateKind(kind);
-    setEdit(account);
-    setForm(
-      account === "new"
-        ? { email: "", firstName: "", lastName: "", phone: "" }
-        : {
-            email: account.email,
-            firstName: account.firstName,
-            lastName: account.lastName,
-            phone: account.phone ?? "",
-          },
-    );
-  }
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      if (edit === "new") {
-        const result = await api.accounts(createKind).create(form);
-        setSecret(result);
-        setCopied(false);
-      } else if (edit) {
-        await api.accounts(kind).edit(edit.id, form);
-        setSuccess("Profil enregistré.");
-      }
-      setEdit(null);
-      await load();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const resource = useResource<Page<Account>>(`/${kind}?${query}`),
+    action = useAction();
   async function apply() {
     if (!confirm) return;
-    setBusy(true);
-    setError("");
-    try {
-      if (confirm.action === "reset") {
-        setSecret(await api.accounts(kind).reset(confirm.account.id));
-        setCopied(false);
-      } else {
-        await api
-          .accounts(kind)
-          .setActive(confirm.account.id, !confirm.account.isActive);
-        setSuccess("Statut du compte mis à jour.");
-      }
+    await action.run(async () => {
+      const a = confirm.account;
+      if (confirm.action === "reset")
+        setSecret(await api.accounts(kind).reset(a.id));
+      else if (confirm.action === "sanction")
+        await request(`/spinning/members/${a.memberId}/reset-sanction`, "POST");
+      else await api.accounts(kind).setActive(a.id, !a.isActive);
       setConfirm(null);
-      await load();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+      setDetail(null);
+      await resource.refresh();
+    });
   }
-  async function details(account: Account) {
-    setDetail(account);
-    setMember(null);
-    setError("");
-    if (account.memberId) {
-      setDetailLoading(true);
-      try {
-        setMember(await api.operations.member(account.memberId));
-      } catch (e) {
-        setError(errorMessage(e));
-      } finally {
-        setDetailLoading(false);
-      }
-    }
-  }
-  const date = (value: string | null) =>
-    value
-      ? new Date(value).toLocaleString("fr-FR", {
-          timeZone: "Africa/Tunis",
-          dateStyle: "medium",
-          timeStyle: "short",
-        })
-      : "Jamais";
   return (
     <>
       <div className="toolbar">
         <div>
-          <p className="eyebrow">Gestion des comptes</p>
+          <p className="eyebrow">Équipe Gym Park</p>
           <h1>{kind === "members" ? "Adhérents" : "Employés"}</h1>
         </div>
-        <button className="action-button" onClick={() => open("new")}>
+        <button className="action-button" onClick={() => setEdit("new")}>
           Créer {kind === "members" ? "un adhérent" : "un employé"}
         </button>
       </div>
       <div className="filter-bar">
         <input
           aria-label="Rechercher un compte"
-          placeholder="Nom, email ou numéro adhérent"
+          placeholder="Nom, username, téléphone ou e-mail"
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -176,105 +79,68 @@ export function AccountsPage({ kind }: { kind: Kind }) {
         />
         <select
           aria-label="Statut du compte"
-          value={active}
+          value={filter}
           onChange={(e) => {
-            setActive(e.target.value);
+            setFilter(e.target.value);
             setPage(1);
           }}
         >
-          <option value="">Tous les statuts</option>
+          <option value="">Tous</option>
           <option value="true">Actifs</option>
-          <option value="false">Inactifs</option>
+          <option value="false">Désactivés</option>
+          {kind === "members" && (
+            <option value="sanctioned">Sanctionnés</option>
+          )}
         </select>
       </div>
-      {error && !edit && !confirm && !detail && (
-        <div className="api-error" role="alert">
-          {error}
-          <button
-            className="action-button secondary"
-            onClick={() => void load()}
-          >
-            Réessayer
-          </button>
-        </div>
-      )}
-      {success && (
-        <p className="api-success" role="status">
-          {success}
-        </p>
-      )}
-      {loading ? (
-        <p className="loading-state">Chargement des comptes…</p>
-      ) : data.items.length ? (
-        <div className="data-table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Compte</th>
-                <th>Profil</th>
-                <th>Statut</th>
-                <th>Créé le</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((a) => (
-                <tr key={a.id}>
-                  <td>
-                    {a.email}
-                    {a.memberNumber && (
-                      <small className="member-number">{a.memberNumber}</small>
-                    )}
-                  </td>
-                  <td>
-                    {`${a.firstName} ${a.lastName}`.trim() ||
-                      "Profil à compléter"}
-                  </td>
-                  <td>
-                    <span className="status-badge">
-                      {a.isActive ? "Actif" : "Inactif"}
-                    </span>
-                    {a.mustChangePassword && <p>Mot de passe à modifier</p>}
-                  </td>
-                  <td>{date(a.createdAt)}</td>
-                  <td>
-                    <div className="table-actions">
-                      <button
-                        className="action-button secondary"
-                        onClick={() => void details(a)}
-                      >
-                        Détails
-                      </button>
-                      <button
-                        className="action-button secondary"
-                        onClick={() => open(a)}
-                      >
-                        Modifier
-                      </button>
-                      <button
-                        className="action-button secondary"
-                        onClick={() =>
-                          setConfirm({ account: a, action: "reset" })
-                        }
-                      >
-                        Réinitialiser
-                      </button>
-                      <button
-                        className="action-button secondary"
-                        onClick={() =>
-                          setConfirm({ account: a, action: "status" })
-                        }
-                      >
-                        {a.isActive ? "Désactiver" : "Réactiver"}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
+      <Feedback {...resource} />
+      <ActionFeedback action={action} />
+      <div className="account-list">
+        {resource.data?.items.map((a) => (
+          <article className="panel account-row" key={a.id}>
+            <div>
+              <h3>{`${a.firstName} ${a.lastName}`.trim() || a.username}</h3>
+              <p>
+                {a.username} · {a.email}
+              </p>
+              <p>{a.phone}</p>
+              <span className="status-badge">
+                {a.isActive ? "Actif" : "Désactivé"}
+                {kind === "employees"
+                  ? ` · ${a.role === "ADMIN" ? "Administrateur" : "Employé"}`
+                  : ""}
+              </span>
+            </div>
+            <div className="table-actions">
+              <button
+                className="action-button secondary"
+                onClick={() => setDetail(a)}
+              >
+                Détails
+              </button>
+              <button
+                className="action-button secondary"
+                onClick={() => setEdit(a)}
+              >
+                Modifier
+              </button>
+              <button
+                className="action-button secondary"
+                onClick={() => setConfirm({ account: a, action: "reset" })}
+              >
+                Réinitialiser le mot de passe
+              </button>
+              <button
+                className="action-button secondary"
+                onClick={() => setConfirm({ account: a, action: "status" })}
+              >
+                {a.isActive ? "Désactiver" : "Réactiver"}
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+      {resource.data && !resource.data.total && (
         <p className="empty-state">
           Aucun compte ne correspond à votre recherche.
         </p>
@@ -283,126 +149,87 @@ export function AccountsPage({ kind }: { kind: Kind }) {
         <button
           className="action-button secondary"
           disabled={page <= 1}
-          onClick={() => setPage((p) => p - 1)}
+          onClick={() => setPage(page - 1)}
         >
           Précédent
         </button>
         <span>
-          {data.total} compte(s) · page {page}
+          {resource.data?.total || 0} compte(s) · page {page}
         </span>
         <button
           className="action-button secondary"
-          disabled={page * 20 >= data.total}
-          onClick={() => setPage((p) => p + 1)}
+          disabled={page * 20 >= (resource.data?.total || 0)}
+          onClick={() => setPage(page + 1)}
         >
           Suivant
         </button>
       </div>
       {edit && (
-        <Modal
-          title={edit === "new" ? "Créer le compte" : "Modifier le profil"}
-          onClose={() => !busy && setEdit(null)}
-        >
-          <form className="form-grid" onSubmit={save}>
-            {edit === "new" && user?.role === "ADMIN" && (
-              <label>
-                Catégorie
-                <select
-                  value={createKind}
-                  onChange={(e) => setCreateKind(e.target.value as Kind)}
-                >
-                  <option value="members">ADHÉRENT</option>
-                  <option value="employees">EMPLOYÉ</option>
-                </select>
-              </label>
-            )}
-            {edit === "new" && user?.role === "EMPLOYEE" && (
-              <p>Catégorie : ADHÉRENT</p>
-            )}
-            {(
-              [
-                "email",
-                "firstName",
-                "lastName",
-                ...(createKind === "members" ? ["phone"] : []),
-              ] as (keyof AccountInput)[]
-            ).map((key, i) => (
-              <label key={key}>
-                {
-                  [
-                    "Email",
-                    "Prénom (facultatif)",
-                    "Nom (facultatif)",
-                    "Téléphone (facultatif)",
-                  ][i]
-                }
-                <input
-                  type={key === "email" ? "email" : "text"}
-                  required={key === "email"}
-                  value={form[key] ?? ""}
-                  maxLength={key === "email" ? 254 : key === "phone" ? 40 : 100}
-                  onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                />
-              </label>
-            ))}
-            {error && (
-              <p className="api-error" role="alert">
-                {error}
-              </p>
-            )}
-            <button className="action-button" disabled={busy}>
-              {busy
-                ? "Enregistrement…"
-                : edit === "new"
-                  ? "Créer le compte"
-                  : "Enregistrer"}
-            </button>
-          </form>
-        </Modal>
+        <AccountForm
+          kind={kind}
+          account={edit}
+          onClose={() => setEdit(null)}
+          onSaved={async (s) => {
+            if (s) setSecret(s);
+            setEdit(null);
+            await resource.refresh();
+          }}
+        />
       )}
       {secret && (
-        <Modal
-          title="Compte prêt — accès temporaire"
-          onClose={() => {
-            setSecret(null);
-            setCopied(false);
-          }}
-        >
-          <p>{secret.account.email}</p>
-          <p>Mot de passe temporaire</p>
-          <code className="secret-value">{secret.temporaryPassword}</code>
-          <button
-            className="action-button"
-            onClick={() =>
-              void navigator.clipboard
-                .writeText(secret.temporaryPassword)
-                .then(() => setCopied(true))
-                .catch(() =>
-                  setError(
-                    "Copie impossible. Sélectionnez le mot de passe pour le copier.",
-                  ),
-                )
-            }
-          >
-            {copied ? "Copié ✓" : "Copier le mot de passe"}
-          </button>
-          <p className="notice">
-            Ce mot de passe ne sera plus affiché. L’utilisateur devra le
-            modifier lors de sa première connexion.
+        <Credentials
+          secret={secret}
+          kind={kind}
+          onClose={() => setSecret(null)}
+        />
+      )}{" "}
+      {detail && (
+        <Modal title="Fiche du compte" onClose={() => setDetail(null)}>
+          <h3>
+            {detail.firstName} {detail.lastName}
+          </h3>
+          <p>
+            {detail.username} · {detail.email}
           </p>
-          <button
-            className="action-button secondary"
-            onClick={() => {
-              setSecret(null);
-              setCopied(false);
-            }}
-          >
-            J’ai conservé les accès
-          </button>
-          {error && (
-            <p className="api-error" role="alert">
-              {error}
-            </p>
+          <p>{detail.phone}</p>
+          <p>Compte {detail.isActive ? "actif" : "désactivé"}</p>
+          <div className="form-actions">
+            <button
+              className="action-button secondary"
+              onClick={() => {
+                setDetail(null);
+                setEdit(detail);
+              }}
+            >
+              Modifier les informations
+            </button>
+            <button
+              className="action-button secondary"
+              onClick={() => {
+                setDetail(null);
+                setConfirm({ account: detail, action: "reset" });
+              }}
+            >
+              Réinitialiser le mot de passe
+            </button>
+            <button
+              className="action-button secondary"
+              onClick={() => {
+                setDetail(null);
+                setConfirm({ account: detail, action: "status" });
+              }}
+            >
+              {detail.isActive ? "Désactiver" : "Réactiver"}
+            </button>
+          </div>
+          {detail.memberId && (
+            <MemberCard
+              account={detail}
+              onReset={() => {
+                setDetail(null);
+                setConfirm({ account: detail, action: "sanction" });
+              }}
+            />
           )}
         </Modal>
       )}
@@ -411,89 +238,314 @@ export function AccountsPage({ kind }: { kind: Kind }) {
           title={
             confirm.action === "reset"
               ? "Réinitialiser le mot de passe ?"
-              : confirm.account.isActive
-                ? "Désactiver ce compte ?"
-                : "Réactiver ce compte ?"
+              : confirm.action === "sanction"
+                ? "Réinitialiser la sanction ?"
+                : confirm.account.isActive
+                  ? "Désactiver ce compte ?"
+                  : "Réactiver ce compte ?"
           }
-          onClose={() => !busy && setConfirm(null)}
+          onClose={() => !action.busy && setConfirm(null)}
         >
-          <p>{confirm.account.email}</p>
-          <p>Les sessions existantes seront invalidées.</p>
-          {error && (
-            <p className="api-error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="form-actions">
-            <button
-              className="action-button danger"
-              disabled={busy}
-              onClick={() => void apply()}
-            >
-              Confirmer
-            </button>
-            <button
-              className="action-button secondary"
-              onClick={() => setConfirm(null)}
-            >
-              Annuler
-            </button>
-          </div>
+          <p>{confirm.account.username}</p>
+          <p>
+            {confirm.action === "sanction"
+              ? "Le compteur total et l’historique seront conservés. Cette action ne réactive pas un compte désactivé."
+              : "Les sessions existantes seront invalidées. L’historique et les sanctions sont conservés."}
+          </p>
+          <ActionFeedback action={action} />
+          <button
+            className="action-button"
+            disabled={action.busy}
+            onClick={() => void apply()}
+          >
+            Confirmer
+          </button>
         </Modal>
       )}
-      {detail && (
-        <Modal title="Détails du compte" onClose={() => setDetail(null)}>
-          <div className="person-detail">
-            <strong>{detail.email}</strong>
-            <p>
-              {detail.firstName} {detail.lastName}
-            </p>
-            <p>{detail.memberNumber}</p>
-            <p>
-              Création : {date(detail.createdAt)}
-              <br />
-              Dernière connexion : {date(detail.lastLoginAt)}
-            </p>
-            {detailLoading ? (
-              <p className="loading-state">Chargement du dossier…</p>
-            ) : (
-              member && (
-                <>
-                  <h3>Abonnements</h3>
-                  {member.subscriptions.length ? (
-                    member.subscriptions.map((s) => (
-                      <p key={s.id}>
-                        {s.name} · {s.startDate} — {s.endDate} · {s.status}
-                      </p>
-                    ))
-                  ) : (
-                    <p>Aucun abonnement enregistré.</p>
-                  )}
-                  <h3>Réservations à venir</h3>
-                  {member.reservations.filter(
-                    (r) => new Date(r.session.startsAt) > new Date(),
-                  ).length ? (
-                    member.reservations
-                      .filter((r) => new Date(r.session.startsAt) > new Date())
-                      .map((r) => (
-                        <p key={r.id}>
-                          {r.session.courseName} · {date(r.session.startsAt)} ·{" "}
-                          {r.status}
-                        </p>
-                      ))
-                  ) : (
-                    <p>Aucune réservation à venir.</p>
-                  )}
-                </>
-              )
-            )}
-            {error && (
-              <p className="api-error" role="alert">
-                {error}
-              </p>
-            )}
+    </>
+  );
+}
+function AccountForm({
+  kind,
+  account,
+  onClose,
+  onSaved,
+}: {
+  kind: Kind;
+  account: Account | "new";
+  onClose: () => void;
+  onSaved: (s?: ProvisionedAccount) => Promise<void>;
+}) {
+  const [form, setForm] = useState<AccountInput>(
+      account === "new"
+        ? {
+            email: "",
+            firstName: "",
+            lastName: "",
+            phone: "",
+            username: "",
+            isActive: true,
+            isAdmin: false,
+          }
+        : {
+            ...account,
+            phone: account.phone || "",
+            isAdmin: account.role === "ADMIN",
+          },
+    ),
+    [manual, setManual] = useState(account !== "new");
+  const action = useAction();
+  useEffect(() => {
+    if (manual) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      request<{ username: string }>(
+        `/${kind}/suggest-username?${new URLSearchParams({ firstName: form.firstName || "", lastName: form.lastName || "" })}`,
+      )
+        .then(({ username }) => {
+          if (current) setForm((f) => ({ ...f, username }));
+        })
+        .catch(() => {});
+    }, 250);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [manual, kind, form.firstName, form.lastName]);
+  return (
+    <Modal
+      title={account === "new" ? "Créer le compte" : "Modifier le profil"}
+      onClose={() => !action.busy && onClose()}
+    >
+      <form
+        className="form-grid"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void action.run(async () => {
+            if (account === "new")
+              await onSaved(await api.accounts(kind).create(form));
+            else {
+              await api.accounts(kind).edit(account.id, form);
+              await onSaved();
+            }
+          });
+        }}
+      >
+        {(
+          [
+            ["firstName", "Prénom(s)"],
+            ["lastName", "Nom de famille"],
+            ["username", "Username"],
+            ["email", "Adresse e-mail"],
+            ["phone", "Numéro de téléphone"],
+          ] as const
+        ).map(([key, label]) => (
+          <label key={key}>
+            {label}
+            <input
+              required={key !== "phone"}
+              type={
+                key === "email" ? "email" : key === "phone" ? "tel" : "text"
+              }
+              autoCapitalize={key === "username" ? "none" : undefined}
+              maxLength={key === "email" ? 254 : key === "phone" ? 40 : 100}
+              value={form[key] || ""}
+              onChange={(e) => {
+                if (key === "username") setManual(true);
+                setForm({ ...form, [key]: e.target.value });
+              }}
+            />
+          </label>
+        ))}
+        <label className="check-field">
+          <input
+            type="checkbox"
+            checked={form.isActive}
+            onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+          />
+          Compte actif
+        </label>
+        {kind === "employees" && (
+          <label className="check-field">
+            <input
+              type="checkbox"
+              checked={form.isAdmin}
+              onChange={(e) => setForm({ ...form, isAdmin: e.target.checked })}
+            />
+            Administrateur
+          </label>
+        )}
+        <ActionFeedback action={action} />
+        <button className="action-button" disabled={action.busy}>
+          {account === "new" ? "Créer le compte" : "Enregistrer"}
+        </button>
+      </form>
+    </Modal>
+  );
+}
+function Credentials({
+  secret,
+  kind,
+  onClose,
+}: {
+  secret: ProvisionedAccount;
+  kind: Kind;
+  onClose: () => void;
+}) {
+  const action = useAction();
+  const a = secret.account;
+  const url = `${PUBLIC_URL}/connexion`;
+  const message = `Bonjour ${a.firstName},\n\nVotre compte Gym Park est prêt.\nNom d’utilisateur : ${a.username}\nMot de passe temporaire : ${secret.temporaryPassword}\n\nVous devez modifier votre mot de passe lors de votre première connexion.\nAccès : ${url}`;
+  let phone = (a.phone || "").replace(/\D/g, "");
+  if (phone.length === 8) phone = `216${phone}`;
+  if (phone.startsWith("00")) phone = phone.slice(2);
+  async function copy() {
+    if (navigator.clipboard) await navigator.clipboard.writeText(message);
+    else {
+      const text = document.createElement("textarea");
+      text.value = message;
+      document.body.append(text);
+      text.select();
+      const copied = document.execCommand("copy");
+      text.remove();
+      if (!copied)
+        throw new Error(
+          "Copie impossible. Sélectionnez les identifiants affichés.",
+        );
+    }
+  }
+  return (
+    <Modal title="Compte prêt — accès temporaire" onClose={onClose}>
+      <p>
+        Username : <strong>{a.username}</strong>
+      </p>
+      <p>Mot de passe temporaire</p>
+      <code className="secret-value">{secret.temporaryPassword}</code>
+      <p className="notice">
+        Ces identifiants ne seront plus affichés après fermeture. Le changement
+        de mot de passe sera obligatoire à la première connexion.
+      </p>
+      <div className="form-actions">
+        <button
+          className="action-button"
+          onClick={() => void action.run(copy, "Identifiants copiés.")}
+        >
+          Copier les identifiants
+        </button>
+        {phone.length >= 8 && phone.length <= 15 ? (
+          <a
+            className="action-button secondary"
+            href={`https://wa.me/${phone}?text=${encodeURIComponent(message)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Envoyer via WhatsApp
+          </a>
+        ) : (
+          <p>Renseignez un téléphone valide pour WhatsApp.</p>
+        )}
+        <button
+          className="action-button secondary"
+          disabled={action.busy}
+          onClick={() =>
+            void action.run(async () => {
+              const result = await request<{ message: string }>(
+                `/${kind}/${a.id}/send-credentials`,
+                "POST",
+                { temporaryPassword: secret.temporaryPassword },
+              );
+              action.setError("");
+              return result;
+            }, "E-mail accepté par le serveur SMTP. Vérifiez sa réception auprès du destinataire.")
+          }
+        >
+          Envoyer par e-mail
+        </button>
+      </div>
+      <ActionFeedback action={action} />
+      <p>L’ouverture de WhatsApp ne confirme pas l’envoi du message.</p>
+    </Modal>
+  );
+}
+function MemberCard({
+  account,
+  onReset,
+}: {
+  account: Account;
+  onReset: () => void;
+}) {
+  const resource = useResource<MemberDetail>(
+    `/spinning/members/${account.memberId}`,
+  );
+  const data = resource.data;
+  return (
+    <>
+      <Feedback {...resource} />
+      {data && (
+        <>
+          <div className="stats-grid">
+            <article>
+              <strong>{data.overview.totalAbsences}</strong>
+              <span>Absences totales</span>
+            </article>
+            <article>
+              <strong>
+                {data.overview.sanctionAbsences}/
+                {data.overview.sanctionThreshold}
+              </strong>
+              <span>
+                {data.overview.sanctionsEnabled
+                  ? "Sanction"
+                  : "Sanctions désactivées"}
+              </span>
+            </article>
+            <article>
+              <strong>{data.completedCourses}</strong>
+              <span>Cours effectués</span>
+            </article>
           </div>
-        </Modal>
+          <p>
+            Réservations :{" "}
+            {data.overview.bookingAllowed
+              ? "autorisées"
+              : "bloquées par sanction"}
+            {!account.isActive ? " · compte désactivé" : ""}
+          </p>
+          <div className="form-actions">
+            <button className="action-button secondary" onClick={onReset}>
+              Réinitialiser la sanction
+            </button>
+            <Link
+              className="action-button"
+              to={`/equipe/reservations?account=${account.id}`}
+            >
+              Réserver une séance
+            </Link>
+          </div>
+          {[true, false].map((future) => (
+            <section key={String(future)}>
+              <h3>
+                {future
+                  ? "Réservations à venir"
+                  : "Historique des réservations et présences"}
+              </h3>
+              {data.reservations
+                .filter(
+                  (r) =>
+                    (r.status === "Confirmed" &&
+                      new Date(r.startsAt) > new Date()) === future,
+                )
+                .map((r) => (
+                  <div className="details-row" key={r.id}>
+                    <span>
+                      {dateLabel(r.startsAt)} · vélo {r.bikeNumber}
+                    </span>
+                    <strong>{statusLabel[r.status]}</strong>
+                  </div>
+                ))}
+            </section>
+          ))}
+        </>
       )}
     </>
   );

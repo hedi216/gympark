@@ -1059,6 +1059,120 @@ namespace GymPlatform.Infrastructure.Migrations.Postgres
                     b.ToTable("Promotions");
                 });
 
+            modelBuilder.Entity("GymPlatform.Domain.Entities.PublicPrice", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("PromotionalPrice")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)");
+
+                    b.Property<decimal>("StandardPrice")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PublicPrices", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PublicPrice", "\"StandardPrice\" >= 0 AND \"PromotionalPrice\" >= 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "matin-1",
+                            PromotionalPrice = 80m,
+                            StandardPrice = 80m
+                        },
+                        new
+                        {
+                            Id = "matin-3",
+                            PromotionalPrice = 210m,
+                            StandardPrice = 210m
+                        },
+                        new
+                        {
+                            Id = "libre-1",
+                            PromotionalPrice = 130m,
+                            StandardPrice = 130m
+                        },
+                        new
+                        {
+                            Id = "libre-3",
+                            PromotionalPrice = 280m,
+                            StandardPrice = 320m
+                        },
+                        new
+                        {
+                            Id = "libre-6",
+                            PromotionalPrice = 450m,
+                            StandardPrice = 530m
+                        },
+                        new
+                        {
+                            Id = "libre-12",
+                            PromotionalPrice = 710m,
+                            StandardPrice = 890m
+                        },
+                        new
+                        {
+                            Id = "seances-20",
+                            PromotionalPrice = 200m,
+                            StandardPrice = 200m
+                        },
+                        new
+                        {
+                            Id = "court-2",
+                            PromotionalPrice = 70m,
+                            StandardPrice = 70m
+                        });
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.PublicPricingSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Percentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<bool>("PromotionEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PromotionMode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PromotionTitle")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<bool>("Visible")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PublicPricingSettings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PublicPricing", "\"Id\" = 1 AND \"Percentage\" >= 0 AND \"Percentage\" <= 100 AND \"PromotionMode\" IN ('Percentage','Custom')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Percentage = 20m,
+                            PromotionEnabled = false,
+                            PromotionMode = "Custom",
+                            PromotionTitle = "Votre prochaine étape, à prix spécial.",
+                            Visible = true
+                        });
+                });
+
             modelBuilder.Entity("GymPlatform.Domain.Entities.Referral", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1223,6 +1337,295 @@ namespace GymPlatform.Infrastructure.Migrations.Postgres
                     b.HasKey("Id");
 
                     b.ToTable("SpecialDates");
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReservationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("ReservationId");
+
+                    b.HasIndex("MemberId", "CreatedAt");
+
+                    b.ToTable("SpinAudits", (string)null);
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinBike", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SpinBikes", (string)null);
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinLayout", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.ToTable("SpinLayouts", (string)null);
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinLayoutBike", b =>
+                {
+                    b.Property<Guid>("LayoutId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BikeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Column")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Row")
+                        .HasColumnType("integer");
+
+                    b.HasKey("LayoutId", "BikeId");
+
+                    b.HasIndex("BikeId");
+
+                    b.HasIndex("LayoutId", "Number")
+                        .IsUnique();
+
+                    b.HasIndex("LayoutId", "Row", "Column")
+                        .IsUnique();
+
+                    b.ToTable("SpinLayoutBikes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SpinPosition", "\"Row\" >= 0 AND \"Column\" >= 0 AND \"Number\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinMemberCounter", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SanctionAbsences")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SanctionEpoch")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TotalAbsences")
+                        .HasColumnType("integer");
+
+                    b.HasKey("MemberId");
+
+                    b.ToTable("SpinMemberCounters", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SpinCounters", "\"TotalAbsences\" >= 0 AND \"SanctionAbsences\" >= 0 AND \"SanctionAbsences\" <= \"TotalAbsences\"");
+                        });
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinPolicy", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CancellationDeadlineHours")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("CancellationEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("CurrentLayoutId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SanctionThreshold")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("SanctionsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SpinPolicies", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SpinPolicy", "\"Id\" = 1 AND \"CancellationDeadlineHours\" >= 0 AND \"SanctionThreshold\" > 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CancellationDeadlineHours = 1,
+                            CancellationEnabled = true,
+                            SanctionThreshold = 2,
+                            SanctionsEnabled = true
+                        });
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinReservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("AbsenceEpoch")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("AttendanceAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("AttendanceByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BikeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BikeNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LayoutId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttendanceByUserId");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("LayoutId", "BikeId");
+
+                    b.HasIndex("SessionId", "BikeId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" <> 'Cancelled'");
+
+                    b.HasIndex("SessionId", "LayoutId");
+
+                    b.HasIndex("SessionId", "MemberId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" <> 'Cancelled'");
+
+                    b.ToTable("SpinReservations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SpinReservation_Status", "\"Status\" IN ('Confirmed', 'Cancelled', 'Present', 'Absent') AND \"BikeNumber\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Cancelled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LayoutId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("LayoutId");
+
+                    b.HasIndex("StartsAt");
+
+                    b.ToTable("SpinSessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SpinSession_Time", "\"EndsAt\" > \"StartsAt\"");
+                        });
                 });
 
             modelBuilder.Entity("GymPlatform.Domain.Entities.StaffUser", b =>
@@ -1429,10 +1832,18 @@ namespace GymPlatform.Infrastructure.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<int>("SessionVersion")
                         .HasColumnType("integer");
@@ -1440,11 +1851,19 @@ namespace GymPlatform.Infrastructure.Migrations.Postgres
                     b.Property<Guid?>("StaffUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("TemporaryPasswordExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("UpdatedByUserId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.HasKey("Id");
 
@@ -1457,15 +1876,16 @@ namespace GymPlatform.Infrastructure.Migrations.Postgres
                     b.HasIndex("NormalizedEmail")
                         .IsUnique();
 
-                    b.HasIndex("Role")
-                        .IsUnique()
-                        .HasFilter("\"Role\" = 'ADMIN'");
+                    b.HasIndex("Role");
 
                     b.HasIndex("StaffUserId")
                         .IsUnique()
                         .HasFilter("\"StaffUserId\" IS NOT NULL");
 
                     b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("Username")
+                        .IsUnique();
 
                     b.ToTable("UserAccounts", t =>
                         {
@@ -1726,6 +2146,114 @@ namespace GymPlatform.Infrastructure.Migrations.Postgres
                     b.Navigation("Reward");
                 });
 
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinAudit", b =>
+                {
+                    b.HasOne("GymPlatform.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GymPlatform.Domain.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GymPlatform.Domain.Entities.SpinReservation", null)
+                        .WithMany()
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinLayout", b =>
+                {
+                    b.HasOne("GymPlatform.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinLayoutBike", b =>
+                {
+                    b.HasOne("GymPlatform.Domain.Entities.SpinBike", "Bike")
+                        .WithMany()
+                        .HasForeignKey("BikeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GymPlatform.Domain.Entities.SpinLayout", "Layout")
+                        .WithMany("Bikes")
+                        .HasForeignKey("LayoutId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bike");
+
+                    b.Navigation("Layout");
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinMemberCounter", b =>
+                {
+                    b.HasOne("GymPlatform.Domain.Entities.Member", "Member")
+                        .WithOne()
+                        .HasForeignKey("GymPlatform.Domain.Entities.SpinMemberCounter", "MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinReservation", b =>
+                {
+                    b.HasOne("GymPlatform.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AttendanceByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GymPlatform.Domain.Entities.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GymPlatform.Domain.Entities.SpinLayoutBike", "Position")
+                        .WithMany()
+                        .HasForeignKey("LayoutId", "BikeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GymPlatform.Domain.Entities.SpinSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId", "LayoutId")
+                        .HasPrincipalKey("Id", "LayoutId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Member");
+
+                    b.Navigation("Position");
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinSession", b =>
+                {
+                    b.HasOne("GymPlatform.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GymPlatform.Domain.Entities.SpinLayout", "Layout")
+                        .WithMany()
+                        .HasForeignKey("LayoutId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Layout");
+                });
+
             modelBuilder.Entity("GymPlatform.Domain.Entities.Subscription", b =>
                 {
                     b.HasOne("GymPlatform.Domain.Entities.Member", "Member")
@@ -1811,6 +2339,11 @@ namespace GymPlatform.Infrastructure.Migrations.Postgres
                     b.Navigation("LoyaltyAccount");
 
                     b.Navigation("Subscriptions");
+                });
+
+            modelBuilder.Entity("GymPlatform.Domain.Entities.SpinLayout", b =>
+                {
+                    b.Navigation("Bikes");
                 });
 
             modelBuilder.Entity("GymPlatform.Domain.Entities.Subscription", b =>

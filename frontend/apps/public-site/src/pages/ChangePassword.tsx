@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { ADMIN_URL, errorMessage, useAuth } from "@gym-platform/api-client";
+import { accountHome, errorMessage, useAuth } from "@gym-platform/api-client";
 import { AuthLayout } from "../components/auth/AuthLayout";
 import { TextField } from "../components/primitives/TextField";
 import { Button } from "../components/primitives/Button";
@@ -24,8 +24,7 @@ export function ChangePassword() {
       setCurrent("");
       setNext("");
       setConfirm("");
-      if (u.role === "MEMBER") navigate("/espace-membre", { replace: true });
-      else window.location.assign(ADMIN_URL);
+      navigate(accountHome(u.role), { replace: true });
     } catch (e) {
       setError(errorMessage(e));
     } finally {

@@ -14,11 +14,15 @@ builder.Services.AddDbContext<PostgresGymDbContext>(options => options.UseNpgsql
 builder.Services.AddScoped<GymDbContext>(sp => sp.GetRequiredService<PostgresGymDbContext>());
 builder.AddGymAuthentication();
 builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<CredentialDelivery>();
+builder.Services.AddScoped<PublicPricingService>();
 builder.Services.AddScoped<BootstrapService>();
 builder.Services.AddScoped<CourseService>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<BookingEligibility>();
 builder.Services.AddScoped<MemberDataService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<SpinningService>();
 builder.Services.AddHostedService<ScheduleWorker>();
 builder.Services.AddRateLimiter(options =>
 {
@@ -52,7 +56,7 @@ app.Use(async (context, next) =>
 });
 app.Use(async (context, next) =>
 {
-    if (context.User.Identity?.IsAuthenticated == true && !context.User.HasClaim("passwordReady", "true") && context.Request.Path.StartsWithSegments("/api") && context.Request.Path.Value is not ("/api/auth/me" or "/api/auth/change-password" or "/api/auth/logout" or "/api/auth/login"))
+    if (context.User.Identity?.IsAuthenticated == true && !context.User.HasClaim("passwordReady", "true") && context.Request.Path.StartsWithSegments("/api") && context.Request.Path.Value is not ("/api/public/pricing" or "/api/auth/me" or "/api/auth/change-password" or "/api/auth/logout" or "/api/auth/login"))
     { context.Response.StatusCode = 403; await context.Response.WriteAsJsonAsync(new { title = "Modifiez votre mot de passe pour continuer.", code = "password_change_required", status = 403 }); return; }
     await next();
 });

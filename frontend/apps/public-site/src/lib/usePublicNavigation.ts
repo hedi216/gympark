@@ -4,13 +4,14 @@ export const publicSections = ["accueil", "club", "abonnements", "contact"] as c
 export type PublicSection = (typeof publicSections)[number];
 
 /** Read the viewport, not the URL: history updates must never trigger a scroll. */
-export function usePublicNavigation(enabled: boolean, header: RefObject<HTMLElement | null>) {
+export function usePublicNavigation(enabled: boolean, header: RefObject<HTMLElement | null>, subscriptionsVisible = true) {
   const [active, setActive] = useState<PublicSection>("accueil");
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
-    const sections = publicSections.map(id => document.getElementById(id));
+    const ids = publicSections.filter(id => subscriptionsVisible || id !== "abonnements");
+    const sections = ids.map(id => document.getElementById(id));
     let frame = 0;
     let observer: IntersectionObserver | undefined;
     const measure = () => {
@@ -19,7 +20,7 @@ export function usePublicNavigation(enabled: boolean, header: RefObject<HTMLElem
       let current: PublicSection = "accueil";
       sections.forEach((section, index) => {
         if (section && section.getBoundingClientRect().top <= boundary) {
-          current = publicSections[index];
+          current = ids[index];
         }
       });
       setActive(current);
@@ -57,7 +58,7 @@ export function usePublicNavigation(enabled: boolean, header: RefObject<HTMLElem
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", observe);
     };
-  }, [enabled, header]);
+  }, [enabled, header, subscriptionsVisible]);
 
   return { active, scrolled };
 }

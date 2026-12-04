@@ -9,6 +9,10 @@ public static class AccountRoles
 
 public class UserAccount : BaseEntity
 {
+    public string SearchText { get; set; } = string.Empty;
+    public string Username { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+    public DateTime? TemporaryPasswordExpiresAt { get; set; }
     public string Email { get; set; } = string.Empty;
     public string NormalizedEmail { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;

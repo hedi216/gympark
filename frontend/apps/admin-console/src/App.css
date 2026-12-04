@@ -1,341 +1,774 @@
-.shell {
-  display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  min-height: 100vh;
+.team-app {
+  font-family: Inter, Arial, sans-serif;
+  color: #f5f6f2;
+  background: #090b0c;
+  color-scheme: dark;
+  font-synthesis: none;
 }
-aside {
-  background: #131718;
-  border-right: 1px solid #30382e;
-  padding: 35px 25px;
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
+.team-app * {
+  box-sizing: border-box;
 }
-aside img {
-  background: transparent;
-  object-fit: contain;
+.team-app body {
+  margin: 0;
 }
-aside > a:last-child {
-  margin-top: auto;
-  font-size: 12px;
-  color: #a9afb0;
-  text-decoration: none;
-}
-nav {
-  display: grid;
-  gap: 8px;
-}
-nav button {
-  text-align: left;
-  padding: 14px;
-  background: transparent;
-  border: 0;
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-}
-nav button.active {
-  background: #253010;
-  color: #c6e466;
-  border-left: 2px solid #a9cf03;
-}
-nav button:hover {
-  background: #242b24;
-}
-header {
-  display: flex;
-  justify-content: space-between;
-  padding: 25px 50px;
-  border-bottom: 1px solid #30382e;
-  font-size: 11px;
-  color: #a9afb0;
-  gap: 20px;
-}
-.content {
-  padding: 70px 50px;
-  max-width: 1200px;
-}
-.eyebrow {
-  font-size: 10px;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: #a9cf03;
-}
-h1 {
-  font-size: clamp(44px, 5vw, 76px);
-  text-transform: uppercase;
-  line-height: 1.05;
-  max-width: 800px;
-  margin: 22px 0;
-}
-.intro {
-  font-size: 14px;
-  max-width: 630px;
-}
-.notice {
-  border-left: 2px solid #a9cf03;
-  padding: 22px;
-  background: #182011;
-  margin: 35px 0;
-  font-size: 12px;
-}
-.notice p {
-  margin-top: 8px;
-}
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
-.grid article {
-  padding: 30px;
-  border: 1px solid #30382e;
-  background: #131718;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.grid small {
-  font-size: 9px;
-  color: #a9cf03;
-  letter-spacing: 0.08em;
-}
-.grid h2 {
-  font-size: 32px;
-  text-transform: uppercase;
-}
-.grid p,
-.grid a {
-  font-size: 13px;
-}
-.grid a {
-  display: flex;
-  align-items: center;
-}
-.cta {
-  background: #a9cf03;
-  padding: 14px 20px;
-  color: #090b0c;
-  font-weight: 600;
-  text-decoration: none;
-  margin-top: auto;
-  justify-content: center;
-}
-footer {
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: #a9afb0;
-  margin-top: 70px;
-}
-@media (max-width: 800px) {
-  .shell {
-    grid-template-columns: 1fr;
-  }
-  aside {
-    padding: 20px;
-    gap: 20px;
-    border-right: 0;
-  }
-  aside img {
-    width: 60px;
-    height: 60px;
-  }
-  nav {
-    display: flex;
-    overflow-x: auto;
-  }
-  nav button {
-    white-space: nowrap;
-    gap: 15px;
-  }
-  aside > a:last-child {
-    display: none;
-  }
-  header {
-    padding: 20px;
-  }
-  .content {
-    padding: 40px 20px;
-  }
-  .grid {
-    grid-template-columns: 1fr;
-  }
-  h1 {
-    font-size: 48px;
-  }
-}
-
-.shell > aside,
-.shell > main {
-  min-width: 0;
-}
-nav a {
-  text-align: left;
-  padding: 14px;
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  text-decoration: none;
+.team-app a {
   color: inherit;
 }
-nav a.active {
-  background: #253010;
-  color: #c6e466;
-  border-left: 2px solid #a9cf03;
+.team-app button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
 }
-nav a:hover {
-  background: #242b24;
+.team-app h1,
+.team-app h2,
+.team-app p {
+  margin: 0;
 }
-.content {
-  padding-top: 45px;
+.team-app h1,
+.team-app h2 {
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
 }
-.content > h1 {
-  font-size: 52px;
+.team-app a,
+.team-app button {
+  min-height: 44px;
 }
-.content h2 {
-  font-size: 30px;
+.team-app :focus-visible {
+  outline: 2px solid #a9cf03;
+  outline-offset: 4px;
 }
-.staff-auth {
+.team-app p {
+  line-height: 1.7;
+  color: #a9afb0;
+}
+.team-app button,
+.team-app a {
+  touch-action: manipulation;
+}
+
+.team-app .shell {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: 100svh;
+}
+.team-app .shell > aside {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow-y: auto;
+  background: #101514;
+  border-right: 1px solid #2c3430;
+  padding: 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  z-index: 70;
+}
+.team-app .shell > aside img {
+  object-fit: contain;
+}
+.team-app .shell > aside > a:last-child {
+  color: #a9b1ab;
+  font-size: 14px;
+  margin-top: auto;
+}
+.team-app .shell > main {
+  min-width: 0;
+}
+.team-app .shell nav {
+  display: grid;
+  gap: 5px;
+}
+.team-app .shell nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px;
+  color: #b4bdb6;
+  text-decoration: none;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.team-app .shell nav a svg {
+  flex: none;
+  width: 20px;
+}
+.team-app .shell nav a.active {
+  background: #a9cf0317;
+  color: #badd1b;
+}
+.team-app .shell nav a:hover {
+  background: #27301f;
+}
+.team-app .shell header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 22px 36px;
+  border-bottom: 1px solid #29322d;
+  color: #a9b3ac;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.team-app .staff-menu {
+  display: none;
+}
+.team-app .logout-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #465340;
+  background: transparent;
+  padding: 12px;
+  border-radius: 8px;
+}
+.team-app .content {
+  max-width: 1450px;
+  padding: 36px;
+  margin: auto;
+}
+.team-app .eyebrow {
+  font-size: 12px;
+  color: #a9cf03;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.team-app h1 {
+  font-size: clamp(38px, 4vw, 60px);
+  line-height: 1.1;
+  margin: 12px 0 28px;
+}
+.team-app h2 {
+  font-family: Inter, Arial, sans-serif;
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.2;
+  margin-bottom: 24px;
+}
+.team-app h3 {
+  margin: 14px 0;
+  font-size: 20px;
+}
+.team-app p {
+  overflow-wrap: anywhere;
+}
+.team-app .panel {
+  background: #101614;
+  border: 1px solid #2c3630;
+  border-radius: 18px;
+  padding: 26px;
+  margin: 24px 0;
+  min-width: 0;
+}
+.team-app .panel p + p {
+  margin-top: 12px;
+}
+.team-app .toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.team-app .toolbar h1 {
+  margin-bottom: 16px;
+}
+.team-app .capacity {
+  font-size: 32px;
+  color: #a9cf03;
+  font-weight: 700;
+}
+.team-app .management-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.team-app .form-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.team-app .form-grid {
+  margin-top: 20px;
+}
+.team-app .form-grid label,
+.team-app .form-field {
+  font-size: 14px;
+}
+.team-app .form-grid input,
+.team-app .form-grid select,
+.team-app .form-field select,
+.team-app .form-field input {
+  font-size: 16px;
+  background: #0e1411;
+  color: #f5f6f2;
+  border: 1px solid #3c473d;
+  border-radius: 12px;
+  min-height: 48px;
+  padding: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.team-app .form-grid input[type="checkbox"],
+.team-app .form-grid input[type="radio"] {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  accent-color: #a9cf03;
+  flex-shrink: 0;
+}
+.team-app .form-grid .check-field {
+  font-size: 16px;
+  gap: 12px;
+}
+.team-app .form-field {
+  display: grid;
+  gap: 10px;
+}
+.team-app .action-button {
+  border-radius: 10px;
+  font-size: 14px;
+  gap: 8px;
+  padding: 14px 18px;
+  min-height: 48px;
+}
+.team-app .full {
+  width: 100%;
+  margin-top: 22px;
+}
+.team-app .notice {
+  padding: 18px;
+  border: 1px solid #3c4c2d;
+  border-radius: 12px;
+  background: #1c2518;
+  margin: 20px 0;
+  font-size: 14px;
+}
+.team-app .summary-line {
+  border-top: 1px solid #34412f;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 24px;
+  margin-top: 14px;
+  color: #bbc2bd;
+}
+.team-app .summary-line strong {
+  color: #f5f6f2;
+}
+.team-app .summary-line .capacity {
+  color: #a9cf03;
+  font-size: 44px;
+}
+.team-app .course-label {
+  background: #202922;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.team-app .course-label svg {
+  color: #a9cf03;
+}
+.team-app .course-label span {
+  margin-left: auto;
+  color: #adb5ae;
+  font-size: 14px;
+}
+.team-app .weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.team-app .weekdays button {
+  flex: 1;
+  border: 0;
+  border-radius: 10px;
+  background: #252e27;
+  padding: 10px;
+  min-width: 44px;
+}
+.team-app .weekdays button[aria-pressed="true"] {
+  background: #a9cf03;
+  color: #101610;
+}
+.team-app fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.team-app legend {
+  font-size: 14px;
+  color: #aeb7af;
+  margin-bottom: 12px;
+}
+.team-app .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.team-app .stats-grid article {
+  border-radius: 14px;
+  background: #1c251f;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.team-app .stats-grid strong {
+  font-size: 40px;
+  color: #a9cf03;
+  overflow-wrap: anywhere;
+}
+.team-app .stats-grid span {
+  font-size: 14px;
+  color: #b4bdb6;
+}
+.team-app .stats-grid small {
+  font-size: 14px;
+}
+.team-app .quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+.team-app .room-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 24px 0;
+  overscroll-behavior: contain;
+}
+.team-app .room-plan {
+  width: max-content;
+  min-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.team-app .coach {
+  background: #a9cf03;
+  color: #11170b;
+  border-radius: 14px;
+  width: 136px;
+  height: 124px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.team-app .coach svg {
+  width: 36px;
+  height: 36px;
+}
+.team-app .room-divider {
+  width: 100%;
+  border-top: 1px solid #3a4431;
+  margin: 14px 0;
+}
+.team-app .bike-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 64px;
+  gap: 10px;
+}
+.team-app .bike-tile {
+  width: 64px;
+  height: 84px;
+  border: 1px solid #617633;
+  background: #26331b;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  font-size: 18px;
+}
+.team-app .bike-tile svg {
+  color: #a9cf03;
+  width: 28px;
+  height: 28px;
+}
+.team-app .bike-tile.selected {
+  background: #a9cf03;
+  color: #0a0f08;
+}
+.team-app .bike-tile.selected svg {
+  color: inherit;
+}
+.team-app .bike-tile[data-state="occupied"] {
+  background: #333936;
+  color: #aaa;
+  border-color: #505953;
+}
+.team-app .bike-tile[data-state="occupied"] svg {
+  color: #9ca49d;
+}
+.team-app .add-bike {
+  background: transparent;
+  color: #a9cf03;
+}
+.team-app .participant {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.team-app .participant strong {
+  font-size: 20px;
+}
+.team-app .participant small {
+  color: #79867c;
+  font-size: 12px;
+}
+.team-app .bike-badge {
+  background: #28391b;
+  border-radius: 12px;
+  min-width: 65px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.team-app .bike-badge svg {
+  color: #a9cf03;
+}
+.team-app .attendance-row {
+  border-top: 1px solid #36432d;
+  padding: 26px 0;
+}
+.team-app .attendance-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+.team-app .attendance-actions button {
+  flex: 1;
+  border: 1px solid transparent;
+  padding: 16px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 18px;
+}
+.team-app .present {
+  background: #26331e;
+  color: #a9cf03;
+}
+.team-app .absent {
+  background: #342321;
+  color: #fa8b86;
+}
+.team-app .present[aria-pressed="true"] {
+  background: #a9cf03;
+  color: #11170a;
+}
+.team-app .absent[aria-pressed="true"] {
+  background: #ab4141;
+  color: #fff;
+}
+.team-app button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.team-app .search-results {
+  display: grid;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.team-app .account-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: center;
+}
+.team-app .account-row p {
+  font-size: 14px;
+}
+.team-app .account-row .table-actions {
+  max-width: 350px;
+  justify-content: flex-end;
+}
+.team-app .pagination {
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.team-app .price-setting {
+  display: flex !important;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.team-app .price-setting > span {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.team-app .price-setting input {
+  width: 145px;
+}
+.team-app .pricing-preview {
+  border-top: 1px solid #394530;
+  padding-top: 24px;
+  margin-top: 20px;
+}
+.team-app .pricing-preview h3 {
+  color: #a9cf03;
+  font-size: 28px;
+}
+.team-app .menu-preview {
+  background: #202a21;
+  padding: 24px;
+  border-radius: 14px;
+}
+.team-app .menu-preview > span {
+  color: #a9b1ab;
+  font-size: 14px;
+}
+.team-app .menu-preview p {
+  color: #fff;
+  margin-top: 10px;
+}
+.team-app .menu-preview b {
+  color: #a9cf03;
+  margin-right: 12px;
+}
+.team-app .audit-details {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 350px;
+  overflow-y: auto;
+  color: #abb6ad;
+  font-size: 14px;
+}
+.team-app .details-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid #34412f;
+  padding: 14px 0;
+  font-size: 14px;
+}
+.team-app .gp-modal {
+  border-radius: 18px;
+  font-size: 16px;
+}
+.team-app .gp-modal .modal-head h2 {
+  margin: 0;
+}
+.team-app .gp-modal .modal-head button {
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+.team-app .secret-value {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.team-app .staff-auth {
   max-width: 500px;
   margin: 60px auto;
   padding: 30px;
   border: 1px solid #3f4b36;
   background: #141a16;
+  border-radius: 16px;
 }
-.staff-auth h1 {
-  font-size: 45px;
-}
-.staff-auth > p {
-  margin: 18px 0;
-}
-.staff-auth img {
+.team-app .staff-auth img {
   object-fit: contain;
 }
-.staff-auth .form-grid {
-  margin-top: 25px;
+.team-app .staff-auth > p {
+  margin: 16px 0;
 }
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
+.team-app .filter-bar {
+  margin: 24px 0;
 }
-.toolbar h1 {
-  font-size: 50px;
+.team-app .filter-bar input,
+.team-app .filter-bar select {
+  border-radius: 10px;
+  font-size: 16px;
 }
-.person-detail {
-  display: grid;
-  gap: 12px;
+.team-app .status-badge {
+  font-size: 13px;
+  margin-top: 10px;
 }
-.person-detail p {
+.team-app .api-error,
+.team-app .api-success {
+  font-size: 14px;
   overflow-wrap: anywhere;
-}
-.session-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-.calendar-view {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-}
-.calendar-day {
-  min-width: 0;
-  border: 1px solid #38422f;
-  padding: 10px;
-}
-.calendar-day > h3 {
-  font-size: 12px;
-  margin: 0 0 16px;
-}
-.calendar-day .management-card {
-  padding: 12px;
-  margin-bottom: 10px;
-  overflow-wrap: anywhere;
-}
-.calendar-day .management-card h3 {
-  font-size: 20px;
-}
-.calendar-day .action-button {
-  font-size: 10px;
-  padding: 8px;
-}
-.calendar-day .session-actions {
-  flex-direction: column;
-}
-.course-tabs {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 25px 0;
-}
-.details-row {
-  display: flex;
-  gap: 20px;
-  justify-content: space-between;
-  padding: 12px 0;
-  border-bottom: 1px solid #34402f;
-  font-size: 12px;
-}
-.management-card .form-actions {
-  margin-top: 15px;
-}
-.public-link {
-  color: #c6e466;
-}
-.content .api-error {
-  line-height: 1.7;
-}
-.weekday-panel {
-  margin-top: 20px;
 }
 @media (max-width: 1100px) {
-  .calendar-view {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (max-width: 700px) {
-  .calendar-view,
-  .session-grid {
+  .team-app .management-columns {
     grid-template-columns: 1fr;
   }
-  .staff-auth {
-    margin: 30px 20px;
-    padding: 24px;
+  .team-app .content {
+    padding: 28px;
   }
-  nav a {
-    white-space: nowrap;
-    gap: 15px;
+  .team-app .account-row {
+    align-items: flex-start;
+    flex-direction: column;
   }
-  .toolbar h1,
-  .content > h1 {
-    font-size: 40px;
+  .team-app .account-row .table-actions {
+    justify-content: flex-start;
+    max-width: none;
   }
-  .content {
-    padding: 30px 20px;
+}
+@media (max-width: 800px) {
+  .team-app .shell {
+    grid-template-columns: 1fr;
   }
-  .details-row {
+  .team-app .shell > aside {
+    height: auto;
+    overflow: visible;
+    display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    gap: 12px;
+    border-bottom: 1px solid #39422f;
   }
-  .person-detail {
+  .team-app .shell > aside img {
+    height: 48px;
+    width: 48px;
+  }
+  .team-app .shell > aside > .eyebrow,
+  .team-app .shell > aside > a:last-child {
+    display: none;
+  }
+  .team-app .staff-menu {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #425137;
+    border-radius: 8px;
+    background: transparent;
+    padding: 8px 12px;
+    margin-left: auto;
+  }
+  .team-app .shell > aside nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(100svh - 80px);
+    overflow: auto;
+    padding: 14px;
+    background: #111911;
+    border-bottom: 1px solid #52613c;
+    box-shadow: 0 14px 24px #0009;
+  }
+  .team-app .shell > aside.nav-open nav {
+    display: grid;
+  }
+  .team-app .logout-button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .team-app .shell header {
+    padding: 16px;
     font-size: 12px;
   }
+  .team-app .content {
+    padding: 24px 16px;
+  }
+  .team-app .panel {
+    padding: 20px;
+    border-radius: 16px;
+  }
+  .team-app .staff-auth {
+    margin: 24px 16px;
+    padding: 24px;
+  }
+  .team-app .form-two {
+    grid-template-columns: 1fr 1fr;
+  }
+  .team-app .price-setting {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .team-app .price-setting > span {
+    width: 100%;
+  }
+  .team-app .price-setting input {
+    flex: 1;
+    width: 100%;
+  }
+  .team-app .stats-grid {
+    gap: 10px;
+  }
+  .team-app .stats-grid article {
+    padding: 16px;
+  }
+  .team-app .stats-grid strong {
+    font-size: 32px;
+  }
+  .team-app .bike-row {
+    grid-auto-columns: 56px;
+    gap: 8px;
+  }
+  .team-app .bike-tile {
+    width: 56px;
+    height: 76px;
+  }
+  .team-app .attendance-actions button {
+    padding: 14px 8px;
+    font-size: 16px;
+  }
+  .team-app .course-label {
+    flex-wrap: wrap;
+  }
+  .team-app .course-label span {
+    width: 100%;
+    margin-left: 0;
+  }
+  .team-app .toolbar > span {
+    font-size: 14px;
+  }
+  .team-app .form-grid {
+    min-width: 0;
+  }
 }
-.member-number {
-  display: block;
-  font-size: 9px;
-  max-width: 180px;
-  overflow-wrap: anywhere;
-  color: #a4b297;
+@media (max-width: 380px) {
+  .team-app .form-two {
+    grid-template-columns: 1fr;
+  }
+  .team-app .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  .team-app .logout-button {
+    font-size: 11px;
+  }
+  .team-app .staff-menu {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .team-app .content {
+    padding: 20px 12px;
+  }
 }
-.data-table td p {
-  font-size: 10px;
+
+.team-app {
+  min-height: 100svh;
+  font-size: 16px;
+  line-height: normal;
 }
-.management-list {
-  margin: 25px 0;
-}
-.management-card + .management-card {
-  margin-top: 18px;
+.team-app h1,
+.team-app h2,
+.team-app h3 {
+  text-transform: none;
+  letter-spacing: normal;
 }

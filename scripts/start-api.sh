@@ -10,5 +10,5 @@ fi
 source .gympark/auth.env
 if command -v dotnet >/dev/null; then gympark_dotnet=$(command -v dotnet); else gympark_dotnet=/tmp/gym-park-dotnet/dotnet; fi
 export ASPNETCORE_ENVIRONMENT=Development
-# First-run admin credential is displayed here and in this private local log only.
+# First-run bootstrap credentials must be supplied through the environment; never log them.
 "$gympark_dotnet" run --no-launch-profile --project backend/src/GymPlatform.Api --urls http://localhost:5154 2>&1 | tee -a .gympark/api.log

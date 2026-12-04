@@ -1,3 +1,4 @@
+import { usePublicPricing } from "../lib/publicPricingContext";
 import { Icon } from "../components/primitives/Icon";
 import { Link } from "react-router-dom";
 import { gym } from "../lib/gymInfo";
@@ -7,6 +8,7 @@ import { Club } from "./Club";
 import { Plans } from "./Plans";
 import { Contact } from "./Contact";
 export function Home() {
+  const { visible } = usePublicPricing();
   return <>
       <section className="hero" id="accueil">
         <img
@@ -28,8 +30,8 @@ export function Home() {
           </h1>
           <p className="hero-subtitle">Training. Community. Progress.</p>
           <div className="button-row">
-            <Link className="gp-button" to="/#abonnements">
-              Voir les abonnements <span><Icon name="arrow" /></span>
+            <Link className="gp-button" to={visible ? "/#abonnements" : "/#contact"}>
+              {visible ? "Voir les abonnements" : "Contacter le club"} <span><Icon name="arrow" /></span>
             </Link>
             <Link className="hero-secondary" to="/#club">
               <span><Icon name="arrow" /></span> Découvrir le club
@@ -47,7 +49,7 @@ export function Home() {
         <div className="hero-side-note">
           TRAIN HARD / GET STRONG / STAY TOGETHER
         </div>
-        <a href="#abonnements" className="hero-scroll">
+        <a href={visible ? "#abonnements" : "#contact"} className="hero-scroll">
           DÉFILER POUR DÉCOUVRIR <span><Icon name="down" /></span>
         </a>
       </section>
@@ -101,7 +103,7 @@ export function Home() {
         </div>
       </section>
       </section>
-      <section id="abonnements" aria-label="Abonnements"><Plans /></section>
+      {visible && <section id="abonnements" aria-label="Abonnements"><Plans /></section>}
       <section id="contact" aria-label="Contact"><Contact /></section>
       <FinalCTA />
     </>;

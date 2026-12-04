@@ -11,7 +11,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace GymPlatform.Api.Auth;
 
-public class AuthService(GymDbContext db, IPasswordHasher<UserAccount> hasher, TokenSettings settings)
+public class AuthService(GymDbContext db, IPasswordHasher<UserAccount> hasher, TokenSettings settings, TimeProvider clock)
 {
     public static string Normalize(string email) => email.Trim().ToUpperInvariant();
     public static string TemporaryPassword() => "Gp-7" + Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
@@ -30,7 +30,7 @@ public class AuthService(GymDbContext db, IPasswordHasher<UserAccount> hasher, T
     public async Task<UserAccount> Current(Guid id) => await db.UserAccounts.Include(a => a.Member).Include(a => a.StaffUser).SingleOrDefaultAsync(a => a.Id == id) ?? throw new ApiException(401, "Session expirée.");
     public async Task<AuthUserDto> Login(LoginRequest input, HttpResponse response)
     {
-        var account = await db.UserAccounts.Include(a => a.Member).Include(a => a.StaffUser).SingleOrDefaultAsync(a => a.NormalizedEmail == Normalize(input.Email));
+        var account = await db.UserAccounts.Include(a => a.Member).Include(a => a.StaffUser).SingleOrDefaultAsync(a => (a.NormalizedEmail == Normalize(input.Email) || a.Username == input.Email.Trim().ToLower()));
         if (account is null) { hasher.HashPassword(new UserAccount(), input.Password); throw new ApiException(401, "Email ou mot de passe incorrect."); }
         if (account.LockedUntil > DateTime.UtcNow) throw new ApiException(429, "Trop de tentatives. Réessayez dans 15 minutes.");
         if (!account.IsActive || account.Member?.IsSuspended == true || hasher.VerifyHashedPassword(account, account.PasswordHash, input.Password) == PasswordVerificationResult.Failed)
@@ -39,6 +39,7 @@ public class AuthService(GymDbContext db, IPasswordHasher<UserAccount> hasher, T
             if (account.FailedLoginAttempts >= 5) { account.LockedUntil = DateTime.UtcNow.AddMinutes(15); account.FailedLoginAttempts = 0; }
             await db.SaveChangesAsync(); throw new ApiException(401, "Email ou mot de passe incorrect.");
         }
+        if (account.MustChangePassword && account.TemporaryPasswordExpiresAt <= clock.GetUtcNow().UtcDateTime) throw new ApiException(401, "Le mot de passe temporaire a expiré. Demandez une réinitialisation à l’accueil.");
         account.FailedLoginAttempts = 0; account.LockedUntil = null; account.LastLoginAt = DateTime.UtcNow;
         await Issue(account, response);
         return UserDto(account);
@@ -55,11 +56,12 @@ public class AuthService(GymDbContext db, IPasswordHasher<UserAccount> hasher, T
     public async Task<AuthUserDto> Change(Guid userId, ChangePasswordRequest input, HttpResponse response)
     {
         var a = await Current(userId);
+        if (a.MustChangePassword && a.TemporaryPasswordExpiresAt <= clock.GetUtcNow().UtcDateTime) throw new ApiException(401, "Le mot de passe temporaire a expiré.");
         if (hasher.VerifyHashedPassword(a, a.PasswordHash, input.CurrentPassword) == PasswordVerificationResult.Failed) throw new ApiException(400, "Le mot de passe actuel est incorrect.");
         if (input.NewPassword != input.ConfirmPassword) throw new ApiException(400, "Les nouveaux mots de passe ne correspondent pas.");
         ValidatePassword(input.NewPassword);
         if (input.CurrentPassword == input.NewPassword) throw new ApiException(400, "Choisissez un mot de passe différent.");
-        a.PasswordHash = hasher.HashPassword(a, input.NewPassword); a.MustChangePassword = false; a.SessionVersion++; a.UpdatedAt = DateTime.UtcNow; a.FailedLoginAttempts = 0; a.LockedUntil = null;
+        a.PasswordHash = hasher.HashPassword(a, input.NewPassword); a.MustChangePassword = false; a.TemporaryPasswordExpiresAt = null; a.SessionVersion++; a.UpdatedAt = DateTime.UtcNow; a.FailedLoginAttempts = 0; a.LockedUntil = null;
         await Issue(a, response); return UserDto(a);
     }
     public async Task Logout(ClaimsPrincipal principal, HttpResponse response)

@@ -1,8 +1,10 @@
+import { usePublicPricing } from "../lib/publicPricingContext";
 import { Icon } from "../components/primitives/Icon";
 import { Link } from "react-router-dom";
-import { isPromotionVisible, gym } from "../lib/gymInfo";
+import { gym } from "../lib/gymInfo";
 import { PromotionBlock } from "../components/BrandSections";
 export function Offers() {
+  const { data, visible } = usePublicPricing();
   return (
     <>
       <section className="page-intro section">
@@ -15,7 +17,7 @@ export function Offers() {
         <p>Retrouvez ici les promotions confirmées par le club.</p>
       </section>
       <section className="section page-body">
-        {isPromotionVisible() ? (
+        {visible && data?.promotionEnabled ? (
           <PromotionBlock />
         ) : (
           <div className="empty-offer">
@@ -29,8 +31,8 @@ export function Offers() {
               connaître les offres du moment.
             </p>
             <div className="button-row">
-              <Link className="gp-button" to="/#abonnements">
-                Voir les tarifs <Icon name="arrow" />
+              <Link className="gp-button" to={visible ? "/#abonnements" : "/#contact"}>
+                {visible ? "Voir les tarifs" : "Contacter le club"} <Icon name="arrow" />
               </Link>
               <a className="text-link" href={gym.phoneHref}>
                 Appeler le club <Icon name="arrow" />

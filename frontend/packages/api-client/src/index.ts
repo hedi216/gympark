@@ -21,14 +21,19 @@ export * from "./types";
 export { AuthProvider } from "./AuthProvider";
 export { useAuth } from "./auth-context";
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5154/api"
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV ? `http://${window.location.hostname}:5154/api` : "/api")
 ).replace(/\/$/, "");
-export const ADMIN_URL = (
-  import.meta.env.VITE_ADMIN_CONSOLE_URL || "http://localhost:5182"
-).replace(/\/$/, "");
+// One application entry point for every role. Kept configurable for legacy entry redirects.
 export const PUBLIC_URL = (
-  import.meta.env.VITE_PUBLIC_SITE_URL || "http://localhost:5180"
+  import.meta.env.VITE_PUBLIC_SITE_URL ||
+  (import.meta.env.DEV
+    ? `http://${window.location.hostname}:5180`
+    : window.location.origin)
 ).replace(/\/$/, "");
+export function accountHome(role: AuthUser["role"]) {
+  return role === "MEMBER" ? "/espace-membre" : "/equipe";
+}
 export class ApiError extends Error {
   status: number;
   code?: string;
