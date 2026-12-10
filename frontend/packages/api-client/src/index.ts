@@ -24,12 +24,18 @@ export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.DEV ? `http://${window.location.hostname}:5154/api` : "/api")
 ).replace(/\/$/, "");
-// One application entry point for every role. Kept configurable for legacy entry redirects.
-export const PUBLIC_URL = (
-  import.meta.env.VITE_PUBLIC_SITE_URL ||
-  (import.meta.env.DEV
-    ? `http://${window.location.hostname}:5180`
+// Separate application and marketing origins when the two domains are enabled.
+// Relative manifest URLs remain on the origin where the application is installed.
+export const APP_URL = (
+  import.meta.env.VITE_APP_URL ||
+  (import.meta.env.DEV &&
+  ["5181", "5182", "5192"].includes(window.location.port)
+    ? import.meta.env.VITE_PUBLIC_SITE_URL ||
+      `http://${window.location.hostname}:5180`
     : window.location.origin)
+).replace(/\/$/, "");
+export const PUBLIC_URL = (
+  import.meta.env.VITE_PUBLIC_SITE_URL || APP_URL
 ).replace(/\/$/, "");
 export function accountHome(role: AuthUser["role"]) {
   return role === "MEMBER" ? "/espace-membre" : "/equipe";

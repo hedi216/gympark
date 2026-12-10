@@ -1,4 +1,4 @@
-import { PUBLIC_URL } from "@gym-platform/api-client";
+import { APP_URL } from "@gym-platform/api-client";
 const path = window.location.pathname;
 const target = [
   "/connexion",
@@ -8,5 +8,5 @@ const target = [
   ? path
   : `/equipe${path === "/" ? "" : path}`;
 window.location.replace(
-  `${PUBLIC_URL}${target}${window.location.search}${window.location.hash}`,
+  `${APP_URL}${target}${window.location.search}${window.location.hash}`,
 );

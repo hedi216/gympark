@@ -12,7 +12,7 @@ export GYMPARK_BOOTSTRAP_ADMIN_EMAIL=admin@test.local
 export GYMPARK_BOOTSTRAP_ADMIN_TEMP_PASSWORD="Gp-7$(openssl rand -hex 16)"
 export GYMPARK_JWT_KEY="$(openssl rand -hex 48)"
 export ASPNETCORE_ENVIRONMENT=Testing Database__AutoMigrate=true
-export Frontend__Origins__0=http://localhost:5190 Frontend__Origins__1=http://localhost:5192
+export Frontend__Origins__0=http://localhost:5190 Frontend__Origins__1=http://localhost:5192 Frontend__Origins__2=http://localhost:5193
 export Logging__LogLevel__Default=Warning
 export VITE_API_BASE_URL=http://localhost:5155/api VITE_PUBLIC_SITE_URL=http://localhost:5190
 if command -v dotnet >/dev/null; then gympark_dotnet=$(command -v dotnet); else gympark_dotnet=/tmp/gym-park-dotnet/dotnet; fi

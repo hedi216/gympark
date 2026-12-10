@@ -3,7 +3,7 @@
   "name": "Gym Park",
   "short_name": "Gym Park",
   "lang": "fr",
-  "start_url": "/",
+  "start_url": "/connexion",
   "scope": "/",
   "display": "standalone",
   "background_color": "#090B0C",

@@ -1,0 +1,41 @@
+[
+  {
+    "name": "jre.tar.gz",
+    "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_aarch64_mac_hotspot_21.0.13.1_2.tar.gz",
+    "size": 47946379,
+    "checksum": "848feb1906c7de79de4f8391636042193fbd46eff86e26299506c4656f62c260",
+    "destination": "runtime"
+  },
+  {
+    "name": "build-tools.zip",
+    "url": "https://dl.google.com/android/repository/build-tools_r36_macosx.zip",
+    "size": 79121749,
+    "checksum": "199ae0047ee61e842f8ee0c6d3918e44fb9a1f83",
+    "algorithm": "sha1",
+    "destination": "sdk/build-tools"
+  },
+  {
+    "name": "platforms.zip",
+    "url": "https://dl.google.com/android/repository/platform-36_r02.zip",
+    "size": 65878410,
+    "checksum": "2c1a80dd4d9f7d0e6dd336ec603d9b5c55a6f576",
+    "algorithm": "sha1",
+    "destination": "sdk/platforms"
+  },
+  {
+    "name": "platform-tools.zip",
+    "url": "https://dl.google.com/android/repository/platform-tools_r37.0.3-darwin.zip",
+    "size": 16597626,
+    "checksum": "d48920e2650321710b4d15d3acd9e277d59cd55b",
+    "algorithm": "sha1",
+    "destination": "sdk/platform-tools"
+  },
+  {
+    "name": "ecj.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.40.0/ecj-3.40.0.jar",
+    "size": 3312549,
+    "checksum": "5c26f6a20278196f8038a284d885c3796cd7d422",
+    "algorithm": "sha1",
+    "destination": "ecj.jar"
+  }
+]

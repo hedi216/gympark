@@ -7,7 +7,7 @@ import {
   Route,
   Routes,
 } from "react-router-dom";
-import { errorMessage, useAuth } from "@gym-platform/api-client";
+import { PUBLIC_URL, errorMessage, useAuth } from "@gym-platform/api-client";
 import config from "../../../../config/gym-park.json" with { type: "json" };
 import { AccountsPage } from "./pages/AccountsPage";
 import { RoomPage } from "./pages/RoomPage";
@@ -67,9 +67,9 @@ function Shell() {
   return (
     <div className="shell">
       <aside className={open ? "nav-open" : ""}>
-        <Link to="/">
+        <a href={PUBLIC_URL}>
           <img src={config.logo} alt="Gym Park" width="85" height="85" />
-        </Link>
+        </a>
         <p className="eyebrow">
           {user?.role === "ADMIN" ? "Espace administrateur" : "Espace employé"}
         </p>
@@ -102,7 +102,7 @@ function Shell() {
         >
           Se déconnecter
         </button>
-        <Link to="/">Retour au site</Link>
+        <a href={PUBLIC_URL}>Retour au site</a>
       </aside>
       <main>
         <header>

@@ -70,16 +70,16 @@ function App() {
     ["/connexion", "/changer-mot-de-passe", "/mot-de-passe-oublie"].includes(
       pathname,
     );
-  useEffect(() => {
-    const manifest = document.querySelector<HTMLLinkElement>(
-      'link[rel="manifest"]',
-    );
-    if (manifest)
-      manifest.setAttribute(
-        "href",
-        isAppArea ? "/member.webmanifest" : "/site.webmanifest",
-      );
-  }, [isAppArea]);
+  // Older iOS home-screen shortcuts can retain "/" even after the manifest changes.
+  // Redirect only an installed app, or the explicitly configured future app host.
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (
+    pathname === "/" &&
+    (standalone || import.meta.env.VITE_APP_MODE === "app")
+  )
+    return <Navigate to="/connexion" replace />;
 
   const Content = pathname.startsWith("/equipe") ? "div" : "main";
   return (

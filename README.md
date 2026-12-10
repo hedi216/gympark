@@ -130,3 +130,31 @@ Configure SMTP only in the API process environment or secret manager:
 - `Auth__TemporaryPasswordHours` (default 72).
 
 No SMTP credentials are stored in source, and no emails are sent automatically at account creation. The delivery button checks the current temporary-password hash and reports SMTP acceptance or failure. Acceptance does not guarantee inbox delivery. In tests, a local SMTP stub accepts/rejects messages without sending anything externally.
+
+
+## iOS home-screen launch and future domains
+
+The initial HTML always links `/site.webmanifest`, with `start_url: /connexion`, `scope: /` and `display: standalone`. React no longer replaces that link after mounting. `/member.webmanifest` remains available for previously installed shortcuts; its existing ID and icons are retained. A standalone launch at `/` redirects to `/connexion`, while an ordinary browser opening `/` continues to show the public site. Login restores the authenticated role or requires the existing temporary-password change.
+
+Development stays combined on `http://IP_OF_MAC:5180`; leave `VITE_APP_MODE=combined` (the default). No production domain or HTTPS redirect is activated locally.
+
+Prepare the future deployments with these **build-time** variables:
+
+| Variable | www.gympark.tn build | app.gympark.tn build |
+| --- | --- | --- |
+| `VITE_APP_MODE` | `combined` (public root) | `app` (root redirects to login) |
+| `VITE_APP_URL` | `https://app.gympark.tn` | `https://app.gympark.tn` |
+| `VITE_PUBLIC_SITE_URL` | `https://www.gympark.tn` | `https://www.gympark.tn` |
+| `VITE_API_BASE_URL` | `/api` | `/api` |
+
+Both hosts need SPA fallback to their `index.html` for client routes. Reverse-proxy `/api` to the existing API and configure its exact allowed origins for both HTTPS hosts. The existing API variable `Frontend__PublicUrl` must point to **https://app.gympark.tn** because it is the base URL for credential emails. Credential copy/WhatsApp uses `VITE_APP_URL`; the team's return-to-site link uses `VITE_PUBLIC_SITE_URL`. On the www host, configure the future reverse proxy to redirect application paths (`/connexion`, `/changer-mot-de-passe`, `/mot-de-passe-oublie`, `/equipe`, `/equipe/*`, `/espace-membre`, `/espace-membre/*`) to the equivalent app host paths. No DNS, hosting or proxy configuration has been deployed by this change.
+
+Install from **app.gympark.tn/connexion** once those domains exist: manifest URLs remain relative and same-origin, rather than pointing the manifest's `start_url` across domains. Serve HTML and manifests with revalidation (`Cache-Control: no-cache`) so metadata changes can be picked up. Keep the existing icon assets on both origins. An installation made on a local IP or the www host does not migrate its origin/cookies to a new domain.
+
+Local validation suite:
+
+```sh
+GYMPARK_PLAYWRIGHT_CONFIG=playwright.webapp.config.ts scripts/test-web.sh
+```
+
+This tests the initial HTML/manifest before JavaScript, preserved icons, ordinary browsing, simulated iOS standalone and display-mode launches, real sessions for all three roles, mandatory password changes and a separate local app-mode server. WebKit simulation cannot operate the physical iOS Add to Home Screen sheet. To re-test on an iPhone, remove the old shortcut, reopen the current local `/connexion` URL in Safari and add it again with Open as Web App enabled. Reopening an old root shortcut is also handled when iOS supplies the standalone signal.

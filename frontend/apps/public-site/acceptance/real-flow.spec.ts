@@ -16,7 +16,7 @@ async function login(
   await expect(page.locator(".site-header, .site-footer")).toHaveCount(0);
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
     "href",
-    "/member.webmanifest",
+    "/site.webmanifest",
   );
   await page.getByLabel(/^Username ou e-mail/).fill(username);
   await page.getByLabel(/^Mot de passe(?: \*)?$/).fill(secret);

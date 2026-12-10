@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import {
   api,
   request,
-  PUBLIC_URL,
+  APP_URL,
   type Account,
   type AccountInput,
   type ProvisionedAccount,
@@ -394,7 +394,7 @@ function Credentials({
 }) {
   const action = useAction();
   const a = secret.account;
-  const url = `${PUBLIC_URL}/connexion`;
+  const url = `${APP_URL}/connexion`;
   const message = `Bonjour ${a.firstName},\n\nVotre compte Gym Park est prêt.\nNom d’utilisateur : ${a.username}\nMot de passe temporaire : ${secret.temporaryPassword}\n\nVous devez modifier votre mot de passe lors de votre première connexion.\nAccès : ${url}`;
   let phone = (a.phone || "").replace(/\D/g, "");
   if (phone.length === 8) phone = `216${phone}`;

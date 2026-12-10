@@ -41,8 +41,8 @@ test("real member login, irregular room, booking, dashboard, cancellation and lo
   await page.getByLabel(/^Confirmer le nouveau mot de passe(?: \*)?$/).fill(changed);
   await page.getByRole("button", { name: "Enregistrer mon mot de passe", exact: true }).click();
   await expect(page).toHaveURL(/\/espace-membre$/);
-  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/member.webmanifest");
-  const appManifest = await page.request.get("/member.webmanifest");
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/site.webmanifest");
+  const appManifest = await page.request.get("/site.webmanifest");
   expect((await appManifest.json()).start_url).toBe("/connexion");
   const nav = page.getByRole("navigation", { name: "Navigation adhérent" });
   await expect(nav.getByRole("link")).toHaveCount(3);

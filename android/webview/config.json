@@ -1,0 +1,8 @@
+{
+  "name": "Gym Park",
+  "applicationId": "tn.gympark.app",
+  "testUrl": "http://192.168.1.198:5180/connexion",
+  "productionUrl": "https://app.gympark.tn",
+  "versionCode": 1,
+  "versionName": "0.1.0"
+}
