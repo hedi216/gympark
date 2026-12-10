@@ -1,0 +1,26 @@
+# Gym Park API (Laravel)
+
+Replaces the former ASP.NET Core / PostgreSQL API with the same HTTP contract. Requires PHP 8.3+ and MySQL 8.0.16+ or MariaDB 10.6+.
+
+## Local development
+
+```bash
+composer install
+cp .env.example .env   # then set APP_ENV=local, database access and secrets
+php artisan gym:install
+PHP_CLI_SERVER_WORKERS=6 php artisan serve --port=5154
+```
+
+## Tests
+
+They need a real MySQL/MariaDB database whose name ends in `_test` (it is wiped by every test):
+
+```bash
+DB_DATABASE=gympark_test DB_USERNAME=... DB_PASSWORD=... composer test
+```
+
+`../scripts/parity/parity.py` compares this API with the former one, request by request.
+
+## Deployment
+
+See [the cPanel guide](../docs/DEPLOIEMENT_CPANEL.md).
