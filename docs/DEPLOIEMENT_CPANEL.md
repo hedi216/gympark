@@ -201,6 +201,7 @@ Attendus : `{"status":"ok",…}` ; une redirection vers `app.gympark.tn/connexio
 - [ ] `https://app.gympark.tn/downloads/GymPark.apk` se télécharge ;
 - [ ] « Le Club » : l'aperçu ouvre `https://www.gympark.tn/360view/`, le logo du tour ramène au site ;
 - [ ] **vrai téléphone Android** : installation, connexion, retour, clavier, WhatsApp, e-mail, coupure réseau ;
+- [ ] « Télécharger pour iOS » sur la page de connexion : le guide s'ouvre, les cinq images de `/ios-guide/` s'affichent (essayer dans Safari et dans Chrome) ;
 - [ ] **vrai iPhone** : « Sur l'écran d'accueil » depuis Safari, plein écran, session conservée.
 
 ## 11. Dépannage

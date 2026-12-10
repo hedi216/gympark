@@ -56,13 +56,3 @@ test("existing APK WebView hides both app download buttons", async ({ browser })
   await expect(page.getByRole("button", { name: "Se connecter", exact: true })).toBeVisible();
   await context.close();
 });
-
-test("iOS button retains its existing modal and labels", async ({ page }) => {
-  await page.goto("/connexion");
-  await page.getByRole("button", { name: "Télécharger pour iOS" }).click();
-  const modal = page.getByRole("dialog");
-  await expect(modal.getByRole("heading", { name: "Application iOS", exact: true })).toBeVisible();
-  await expect(modal).toContainText("L’application Gym Park pour iOS sera disponible après l’achat.");
-  await modal.getByRole("button", { name: "Compris", exact: true }).click();
-  await expect(modal).toHaveCount(0);
-});
