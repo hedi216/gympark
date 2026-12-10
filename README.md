@@ -2,6 +2,16 @@
 
 Public website, member area and staff console for Gym Park, Ezzahra. One React/TypeScript application, ASP.NET Core 8 API, EF Core 8 and **PostgreSQL 16+**. The approved dark branding and supplied assets are preserved.
 
+## Migration vers cPanel (Laravel + MySQL/MariaDB)
+
+Sur la branche `migration/cpanel-laravel-mysql`, l'API destinée à la production est dans [`laravel/`](laravel/README.md). Le frontend et Android ne changent pas.
+
+- [Guide de déploiement cPanel](docs/DEPLOIEMENT_CPANEL.md)
+- [Rapport de migration](MIGRATION_REPORT.md)
+- Paquet à envoyer sur l'hébergement : `scripts/package-cpanel.sh`
+
+Les sections suivantes décrivent l'ancienne API .NET / PostgreSQL, conservée comme référence jusqu'à la validation sur l'hébergement réel.
+
 ## Local startup
 
 Prerequisites: Node.js/npm, .NET 8 SDK, PostgreSQL 16+ binaries (`brew install postgresql@16` on macOS).
