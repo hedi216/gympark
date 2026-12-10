@@ -38,6 +38,9 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 RewriteCond %{HTTP_HOST} ^gympark\.tn$ [NC]
 RewriteRule ^ https://www.gympark.tn%{REQUEST_URI} [L,R=301]
 
+# The virtual tour is a static folder uploaded separately: never the application page.
+RewriteRule ^360view(/|$) - [L]
+
 # The management application and member area live on their own host.
 RewriteRule ^(connexion|changer-mot-de-passe|mot-de-passe-oublie|equipe(/.*)?|espace-membre(/.*)?|downloads/GymPark\.apk)$ https://app.gympark.tn/$1 [L,R=302]
 
