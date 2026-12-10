@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Modal } from "./Modal";
+import { IosInstallGuide } from "./IosInstallGuide";
 
 export function AppDownloadButtons() {
-  const [platform, setPlatform] = useState<"iOS" | "Android" | null>(null);
+  const [iosGuide, setIosGuide] = useState(false);
 
   // The existing native APK keeps Android WebView's standard user-agent marker.
   // No native rebuild or JavaScript bridge is required.
@@ -31,7 +31,7 @@ export function AppDownloadButtons() {
             type="button"
             key={device}
             onClick={() =>
-              device === "Android" ? downloadAndroid() : setPlatform(device)
+              device === "Android" ? downloadAndroid() : setIosGuide(true)
             }
           >
             <svg
@@ -67,26 +67,7 @@ export function AppDownloadButtons() {
           </button>
         ))}
       </div>
-      {platform && (
-        <Modal
-          title={`Application ${platform}`}
-          onClose={() => setPlatform(null)}
-        >
-          <p className="app-downloads-message">
-            L’application Gym Park pour {platform} sera disponible après
-            l’achat. Vous utilisez actuellement une version de démonstration.
-          </p>
-          <div className="form-actions">
-            <button
-              className="action-button"
-              type="button"
-              onClick={() => setPlatform(null)}
-            >
-              Compris
-            </button>
-          </div>
-        </Modal>
-      )}
+      {iosGuide && <IosInstallGuide onClose={() => setIosGuide(false)} />}
     </section>
   );
 }

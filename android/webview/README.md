@@ -52,6 +52,8 @@ L'Activity réserve les zones des barres système et du clavier pour ne pas masq
 
 ## Release signé, ultérieurement
 
+Pour signer l'APK Release déjà compilé sans le reconstruire (la clé est créée hors du dépôt à la première exécution) : `scripts/sign-android-release.sh`, voir `docs/DEPLOIEMENT_CPANEL.md`.
+
 ```sh
 # Vérifier d'abord que l'application HTTPS et l'API de production sont disponibles.
 python3 android/webview/build.py release

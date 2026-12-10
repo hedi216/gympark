@@ -35,3 +35,6 @@ Thumbs.db
 !.env.example
 
 .gympark/
+
+# cPanel deployment package (generated)
+/release/

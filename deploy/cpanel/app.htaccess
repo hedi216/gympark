@@ -1,0 +1,46 @@
+# Gym Park - Apache configuration of this web root.
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_mime.c>
+    AddType application/vnd.android.package-archive .apk
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
+<IfModule mod_headers.c>
+    # The API sends this header itself.
+    Header set X-Content-Type-Options "nosniff" "expr=%{REQUEST_URI} !~ m#^/api#"
+    Header always set Strict-Transport-Security "max-age=2592000"
+    # Pages and manifests are revalidated; hashed build files never change.
+    <FilesMatch "\.(html|webmanifest)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+    Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_URI} =~ m#^/assets/.# && %{REQUEST_STATUS} == 200"
+    <Files "GymPark.apk">
+        Header set Content-Disposition "attachment; filename=\"GymPark.apk\""
+        Header set Cache-Control "no-cache"
+    </Files>
+</IfModule>
+
+RewriteEngine On
+
+# Certificate validation (AutoSSL) must stay reachable as requested.
+RewriteRule ^\.well-known/ - [L]
+
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# API requests go to the PHP front controller.
+RewriteRule ^api(/|$) api.php [L]
+
+# Existing files are served as they are. A missing download or build file is a 404, never the application page.
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+RewriteRule ^(downloads|assets)(/|$) - [R=404,L]
+
+# Everything else is a route of the single-page application.
+RewriteRule ^ index.html [L]
