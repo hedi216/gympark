@@ -39,20 +39,6 @@ scripts/publish-cpanel-release.sh --push
 
 La commande construit le site, l'application et l'API avec ses dépendances, puis les enregistre sur la branche **`cpanel-release`** de GitHub. Le serveur n'a besoin ni de Composer ni de Node.js. Sans `--push`, rien n'est envoyé.
 
-Pour publier l'APK Android, uniquement une version **Release signée** (le script refuse la version Debug, non signée ou signée avec la clé Debug) :
-
-```bash
-GYMPARK_APK_FILE=android/webview/build/outputs/apk/release/GymPark-release.apk scripts/publish-cpanel-release.sh --push
-```
-
-La clé de signature définitive n'est pas créée. Elle demande votre accord, puis devra être conservée en lieu sûr (la perdre empêche toute mise à jour de l'application installée) :
-
-```bash
-python3 android/webview/build.py release
-```
-
-(avec `GYMPARK_KEYSTORE`, `GYMPARK_KEY_ALIAS`, `GYMPARK_STORE_PASSWORD`, `GYMPARK_KEY_PASSWORD` dans l'environnement).
-
 ## 4. Première installation
 
 ### 4.1 Récupérer la version dans cPanel
@@ -121,7 +107,41 @@ Avec ce fichier, chaque déploiement sauvegarde aussi la base avant de modifier 
 2. Dans cPanel, « Git™ Version Control » → « Manage » → « Pull or Deploy » : « Update from Remote », puis « Deploy HEAD Commit ».
 3. Vérifiez la fin de `gympark-deploy.log`.
 
-C'est tout. Le déploiement conserve `.env`, `storage/` (journaux), l'APK publiée et la base ; il applique les nouvelles migrations. Ne modifiez aucun fichier dans `repositories/gympark` : cPanel refuserait la mise à jour.
+C'est tout. Le déploiement conserve `.env`, `storage/` (journaux), l'APK publiée, le dossier `public_html/360view` et la base ; il applique les nouvelles migrations. Ne modifiez aucun fichier dans `repositories/gympark` : cPanel refuserait la mise à jour.
+
+## 6 bis. Fichiers chargés à la main : APK et visite 360°
+
+Ils ne passent pas par GitHub. Un déploiement ne les modifie ni ne les supprime.
+
+### APK Android
+
+1. Sur votre ordinateur :
+
+```bash
+scripts/sign-android-release.sh
+```
+
+Le script signe l'APK Release déjà compilé (adresse `https://app.gympark.tn/connexion`), sans le reconstruire, et écrit `release/apk/GymPark.apk`. La première fois, il crée la clé définitive dans `~/GymPark-signature/` avec le mot de passe que vous saisissez. **Conservez ce fichier et ce mot de passe en deux endroits** : sans eux, aucune mise à jour de l'application installée n'est possible.
+
+2. « File Manager » → `/home/gymparkt/app.gympark.tn` → créer le dossier `downloads` s'il n'existe pas → « Upload » de `GymPark.apk` (permissions 644).
+3. Vérifier : `https://app.gympark.tn/downloads/GymPark.apk` se télécharge.
+
+Pour une version suivante, augmentez `versionCode` dans `android/webview/config.json`, lancez `python3 android/webview/build.py release`, puis le script. La version Debug utilisée pour les essais (`tn.gympark.app.debug`) est une application distincte : désinstallez-la des téléphones.
+
+### Visite virtuelle 360°
+
+1. Sur votre ordinateur, à partir de l'export `~/Downloads/360vr.zip` :
+
+```bash
+python3 scripts/prepare-360view.py
+```
+
+Le script écrit `release/360view.zip` : le même tour, dont le logo ramène au site dans le même onglet et sans le bouton menu ni son panneau.
+
+2. « File Manager » → `/home/gymparkt/public_html` → « Upload » de `360view.zip` (environ 129 Mo) → « Extract » → supprimer ensuite le zip. Le résultat doit être `public_html/360view/index.htm`.
+3. Vérifier : `https://www.gympark.tn/360view/`.
+
+Pour remplacer le tour : supprimer d'abord le dossier `360view`, puis refaire ces étapes. Pour la première mise en ligne, chargez le tour **avant** « Deploy HEAD Commit » : la section « Le Club » pointe vers cette adresse dès le déploiement, et l'adresse ne répond correctement qu'après celui-ci.
 
 ## 7. Retour arrière et restauration
 
@@ -178,7 +198,8 @@ Attendus : `{"status":"ok",…}` ; une redirection vers `app.gympark.tn/connexio
 - [ ] création d'un adhérent, réservation et annulation d'un vélo (si ModSecurity bloque une requête `PUT` ou `DELETE` : erreur 403 ou 406, à signaler à Ooredoo) ;
 - [ ] tarifs publics sur `www.gympark.tn` ;
 - [ ] e-mail reçu ;
-- [ ] après publication de l'APK : `https://app.gympark.tn/downloads/GymPark.apk` se télécharge ;
+- [ ] `https://app.gympark.tn/downloads/GymPark.apk` se télécharge ;
+- [ ] « Le Club » : l'aperçu ouvre `https://www.gympark.tn/360view/`, le logo du tour ramène au site ;
 - [ ] **vrai téléphone Android** : installation, connexion, retour, clavier, WhatsApp, e-mail, coupure réseau ;
 - [ ] **vrai iPhone** : « Sur l'écran d'accueil » depuis Safari, plein écran, session conservée.
 
