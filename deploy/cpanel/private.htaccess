@@ -1,0 +1,2 @@
+# This folder holds the application and its secrets: never serve any of it.
+Require all denied
