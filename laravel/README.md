@@ -1,6 +1,6 @@
 # Gym Park API (Laravel)
 
-Replaces the former ASP.NET Core / PostgreSQL API with the same HTTP contract. Requires PHP 8.3+ and MySQL 8.0.16+ or MariaDB 10.6+.
+Replaces the former ASP.NET Core / PostgreSQL API with the same HTTP contract. Requires PHP 8.3+ and MariaDB 10.3.39+ (tested on 10.3.39 and 10.11) or MySQL 8 (tested on 8.4).
 
 ## Local development
 

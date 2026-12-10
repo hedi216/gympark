@@ -507,6 +507,10 @@ return new class extends Migration
         $this->check('SpinPolicies', 'CK_SpinPolicy', '`Id` = 1 AND `CancellationDeadlineHours` >= 0 AND `SanctionThreshold` > 0');
         $this->check('PublicPricingSettings', 'CK_PublicPricing', "`Id` = 1 AND `Percentage` >= 0 AND `Percentage` <= 100 AND `PromotionMode` IN ('Percentage','Custom')");
         $this->check('PublicPrices', 'CK_PublicPrice', '`StandardPrice` >= 0 AND `PromotionalPrice` >= 0');
+        // MariaDB 10.4.3+ adds these by itself to JSON columns; older servers (10.3 on the target hosting) do not.
+        foreach (['MembershipPlans' => 'Benefits', 'Rewards' => 'AllowedLevels', 'Challenges' => 'EligibleLevels', 'Promotions' => 'EligiblePlanIds'] as $table => $column) {
+            $this->check($table, "CK_{$table}_{$column}_Json", "json_valid(`$column`)");
+        }
 
         $this->referenceData();
     }

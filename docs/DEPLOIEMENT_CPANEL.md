@@ -2,21 +2,32 @@
 
 Ce guide installe l'application sur un hébergement mutualisé cPanel, sans VPS, sans Docker et sans SSH ni Composer sur le serveur. **Aucun déploiement ni changement DNS n'a été effectué.**
 
-Le paquet a été essayé en local sur Apache 2.4 + PHP-FPM 8.3 en HTTPS, avec MariaDB 10.11 ; les tests backend passent aussi sur MySQL 8.4. Il n'a pas été essayé chez Ooredoo : les points de la section 1 sont à confirmer avant tout.
+Le paquet a été essayé en local sur Apache 2.4 + PHP-FPM 8.3 en HTTPS, avec MariaDB 10.11 ; les tests backend passent sur MariaDB 10.3.39 (version de l'hébergement), 10.11 et MySQL 8.4. Il n'a pas été essayé sur le serveur Ooredoo lui-même (voir section 1).
 
-## 1. À confirmer auprès de l'hébergeur
+## 1. L'hébergement
 
-| Besoin | Minimum | Où le voir dans cPanel |
+Offre retenue : **Ooredoo Basic**. Caractéristiques communiquées après activation :
+
+| Élément | Valeur | Statut |
 | --- | --- | --- |
-| PHP (web **et** ligne de commande des Cron) | 8.3 | « MultiPHP Manager » / « Select PHP Version » |
-| Extensions PHP | ctype, dom, fileinfo, filter, hash, iconv, json, libxml, mbstring, openssl, pcre, pdo_mysql, session, tokenizer | « Select PHP Version » |
-| Base de données | MariaDB 10.6+ ou MySQL 8.0.16+ (colonnes générées et contraintes `CHECK`) | phpMyAdmin, page d'accueil |
-| Apache | `.htaccess` autorisé, `mod_rewrite`, `mod_headers` | support |
-| Dossier hors du web | possibilité de créer `/home/USER/gympark-api` | « File Manager » |
-| Tâches Cron | disponibles, avec le chemin du PHP 8.3 en ligne de commande | « Cron Jobs » |
-| Certificat HTTPS | AutoSSL (ou certificat d'origine Cloudflare) | « SSL/TLS Status » |
-| SMTP | compte d'envoi, port 587 (STARTTLS) ou 465 (TLS) | « Email Accounts » |
-| Requêtes `PUT` et `DELETE` | non bloquées par ModSecurity | support si erreur 403/406 |
+| PHP | 8.3 (`alt-php83`) | activé |
+| Base de données | MariaDB **10.3.39**, `localhost:3306` | migrations et tests exécutés en local sur cette version exacte |
+| phpMyAdmin | 5.2.3 | disponible |
+| Cron Jobs | cPanel | disponible |
+
+MariaDB 10.3 n'est plus maintenue depuis mai 2023 : demandez à l'hébergeur si une mise à niveau est prévue. L'application fonctionne aussi sur 10.11 et MySQL 8.4, aucune adaptation ne sera nécessaire.
+
+Reste à vérifier sur le serveur avant l'installation :
+
+| Besoin | Où le voir |
+| --- | --- |
+| Extensions PHP : ctype, dom, fileinfo, filter, hash, iconv, json, libxml, mbstring, openssl, pcre, pdo_mysql (ou nd_pdo_mysql), session, tokenizer | « Select PHP Version » |
+| Chemin du PHP 8.3 en ligne de commande pour les Cron (habituellement `/opt/alt/php83/usr/bin/php`) | support, ou tâche Cron d'essai `... -v` |
+| `.htaccess` autorisé, `mod_rewrite`, `mod_headers` | essai ou support |
+| Création d'un dossier hors du web (`/home/USER/gympark-api`) | « File Manager » |
+| Certificat HTTPS (AutoSSL) | « SSL/TLS Status » |
+| Compte SMTP, port 587 (STARTTLS) ou 465 (TLS) | « Email Accounts » |
+| Requêtes `PUT` et `DELETE` non bloquées par ModSecurity | support en cas d'erreur 403/406 |
 
 ## 2. Préparer le paquet (sur votre ordinateur)
 
@@ -58,7 +69,7 @@ Dans cPanel (« Domains ») :
 
 `gympark-api` doit se trouver à côté des racines web, ou un niveau au-dessus (racine web placée dans `public_html`) : `api.php` le cherche à ces deux endroits. **Ne le placez jamais dans une racine web.** Un `.htaccess` y refuse tout accès par sécurité.
 
-Envoyez chaque archive avec « File Manager », puis « Extract ». Activez « Show Hidden Files » et vérifiez la présence des `.htaccess`. Si cPanel avait ajouté des lignes `AddHandler … ea-php` dans un `.htaccess` existant (choix de la version PHP), recopiez-les en tête du nouveau fichier.
+Envoyez chaque archive avec « File Manager », puis « Extract ». Activez « Show Hidden Files » et vérifiez la présence des `.htaccess`. Si cPanel avait ajouté des lignes `AddHandler … php` dans un `.htaccess` existant (choix de la version PHP), recopiez-les en tête du nouveau fichier.
 
 Permissions : dossiers 755, fichiers 644, `.env` en 600. `gympark-api/storage` et `gympark-api/bootstrap/cache` doivent être inscriptibles par votre compte.
 
@@ -82,10 +93,10 @@ Gardez `APP_ENV=production` et `APP_DEBUG=false`.
 
 ## 5. Installation
 
-Sans SSH, créez dans « Cron Jobs » une tâche qui s'exécute une fois (réglez-la quelques minutes à l'avance), puis supprimez-la. Remplacez le chemin de PHP par celui donné par l'hébergeur (souvent `/opt/cpanel/ea-php83/root/usr/bin/php`) :
+Dans la configuration, `DB_HOST=localhost` et `DB_PORT=3306`. Sans SSH, créez dans « Cron Jobs » une tâche qui s'exécute une fois (réglez-la quelques minutes à l'avance), puis supprimez-la. Vérifiez le chemin de PHP auprès de l'hébergeur (sur les hébergements `alt-php`, habituellement `/opt/alt/php83/usr/bin/php` ; non vérifié sur ce serveur) :
 
 ```bash
-/opt/cpanel/ea-php83/root/usr/bin/php /home/USER/gympark-api/artisan gym:install > /home/USER/gym-install.log 2>&1
+/opt/alt/php83/usr/bin/php /home/USER/gympark-api/artisan gym:install > /home/USER/gym-install.log 2>&1
 ```
 
 Lisez `gym-install.log` (il doit finir par « Gym Park is initialized. »), supprimez-le, puis **retirez `GYMPARK_BOOTSTRAP_ADMIN_TEMP_PASSWORD` du `.env`**. Connectez-vous sur `https://app.gympark.tn/connexion` : le changement de mot de passe est imposé. La commande peut être relancée sans risque.
@@ -93,7 +104,7 @@ Lisez `gym-install.log` (il doit finir par « Gym Park is initialized. »), supp
 Tâche permanente (planification des cours récurrents), toutes les six heures :
 
 ```bash
-0 */6 * * * /opt/cpanel/ea-php83/root/usr/bin/php /home/USER/gympark-api/artisan gym:extend-schedule > /dev/null 2>&1
+0 */6 * * * /opt/alt/php83/usr/bin/php /home/USER/gympark-api/artisan gym:extend-schedule > /dev/null 2>&1
 ```
 
 ### Reprendre les données de l'ancienne base PostgreSQL

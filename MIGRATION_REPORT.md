@@ -12,7 +12,7 @@ L'API a été réécrite en Laravel avec le même contrat HTTP. Le frontend Reac
 | --- | --- | --- |
 | Frontend | React / TypeScript / Vite | identique, compilé deux fois (`www` et `app`) |
 | API | ASP.NET Core 8, processus permanent | Laravel 13.46 sur PHP 8.3, PHP-FPM / LSAPI de cPanel |
-| Base | PostgreSQL 16 | MariaDB 10.6+ ou MySQL 8.0.16+ |
+| Base | PostgreSQL 16 | MariaDB 10.3.39+ (hébergement Ooredoo Basic) ; aussi MySQL 8.4 |
 | Hébergement | serveur Contabo | cPanel mutualisé |
 | Tâche de fond | worker .NET toutes les 6 h | Cron `artisan gym:extend-schedule` |
 | Démarrage (migrations, premier admin) | au lancement de l'API | commande `artisan gym:install` |
@@ -140,6 +140,7 @@ Les **41 tables métier gardent leur nom et leurs colonnes** : AccessAttempts, A
 | verrous consultatifs | table `AppLocks` (seule table ajoutée) + `SELECT … FOR UPDATE` |
 | comparaison sensible à la casse | interclassement `utf8mb4_bin` |
 | isolation par défaut (READ COMMITTED) | READ COMMITTED imposée à la connexion |
+| tableaux : type vérifié par la base | contraintes `json_valid` déclarées explicitement (MariaDB 10.3 ne les ajoute pas seule) |
 | `SpinAudits.EntityId` texte | `VARCHAR(255)` (colonne indexée) |
 
 La base PostgreSQL existante n'a été ni modifiée ni supprimée.
@@ -161,8 +162,10 @@ La base PostgreSQL existante n'a été ni modifiée ni supprimée.
 | --- | --- |
 | Référence .NET avant migration : build, 9 tests, build et lint frontend | réussis |
 | Comparaison .NET / Laravel (`parity.py`) | 242 appels, 0 différence |
-| Tests Laravel sur MariaDB 10.11 | 14 tests, 491 assertions, réussis |
-| Tests Laravel sur MySQL 8.4 | 14 tests, 491 assertions, réussis |
+| Tests Laravel sur MariaDB **10.3.39** (image officielle) | 17 tests, 512 assertions, réussis |
+| Tests Laravel sur MariaDB 10.11 et MySQL 8.4 | 17 tests, 512 assertions, réussis |
+| Comparaison .NET / Laravel sur MariaDB 10.3.39 | 242 appels, 0 différence |
+| Reprise PostgreSQL → MariaDB 10.3.39 | 41 tables aux volumes identiques, 40 réponses identiques |
 | Réservations simultanées (serveur PHP à plusieurs processus) | un seul gagnant : dernière place, même vélo, même adhérent, même e-mail, même planning |
 | Playwright public / mobile / installation web contre Laravel | 26/26, 22/22, 27/27 |
 | Playwright Spinning contre Laravel | 3/3 |
@@ -180,7 +183,8 @@ Performance (3 000 adhérents) : 3 à 6 requêtes SQL par écran, listes paginé
 
 ## 9. Ce qui reste à vérifier
 
-- Hébergement réel : versions de PHP et de base, extensions, Cron, ModSecurity, SMTP (liste dans le guide, section 1). Aucune information Ooredoo n'a été vérifiée.
+- Sur le serveur Ooredoo Basic (PHP 8.3 `alt-php83`, MariaDB 10.3.39) : extensions, chemin PHP des Cron, ModSecurity, SMTP (guide, section 1). Rien n'a été essayé sur le serveur lui-même ; les essais Playwright et Apache ont utilisé MariaDB 10.11.
+- MariaDB 10.3 n'est plus maintenue depuis mai 2023.
 - Cloudflare, certificats et domaines réels.
 - APK Release : la clé de signature définitive demande votre accord ; installation sur un vrai Android.
 - Installation sur un vrai iPhone.
@@ -193,6 +197,7 @@ Performance (3 000 adhérents) : 3 à 6 requêtes SQL par écran, listes paginé
 | MariaDB refuse d'indexer une colonne générée à partir de `CHAR` | identifiants en `VARCHAR(36)` |
 | .NET exige les heures au format `HH:mm:ss` et signale une seule erreur de liaison à la fois | même comportement reproduit |
 | Journaux Laravel contenant les valeurs SQL (e-mails, empreintes) | journalisation limitée au code d'erreur et à la requête sans valeurs |
+| MariaDB 10.3 acceptait du texte non JSON dans 4 colonnes (contraintes implicites absentes) | contraintes `CHECK (json_valid(…))` ajoutées à la migration et testées |
 | Routes `/storage` ajoutées par défaut par Laravel | désactivées |
 | Course préexistante dans un test Playwright (capture « séances » prise avant le rafraîchissement) | constatée, test non modifié |
 
