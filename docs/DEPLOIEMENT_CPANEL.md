@@ -1,52 +1,48 @@
-# Déploiement de Gym Park sur cPanel
+# Déploiement de Gym Park sur cPanel (Ooredoo)
 
-Ce guide installe l'application sur un hébergement mutualisé cPanel, sans VPS, sans Docker et sans SSH ni Composer sur le serveur. **Aucun déploiement ni changement DNS n'a été effectué.**
+Tout le projet est hébergé chez Ooredoo : site vitrine, application, API et base de données. Aucun autre service n'est nécessaire. **Rien n'a encore été déployé.**
 
-Le paquet a été essayé en local sur Apache 2.4 + PHP-FPM 8.3 en HTTPS, avec MariaDB 10.11 ; les tests backend passent sur MariaDB 10.3.39 (version de l'hébergement), 10.11 et MySQL 8.4. Il n'a pas été essayé sur le serveur Ooredoo lui-même (voir section 1).
+## 1. L'environnement
 
-## 1. L'hébergement
-
-Offre retenue : **Ooredoo Basic**. Caractéristiques communiquées après activation :
-
-| Élément | Valeur | Statut |
-| --- | --- | --- |
-| PHP | 8.3 (`alt-php83`) | activé |
-| Base de données | MariaDB **10.3.39**, `localhost:3306` | migrations et tests exécutés en local sur cette version exacte |
-| phpMyAdmin | 5.2.3 | disponible |
-| Cron Jobs | cPanel | disponible |
-
-MariaDB 10.3 n'est plus maintenue depuis mai 2023 : demandez à l'hébergeur si une mise à niveau est prévue. L'application fonctionne aussi sur 10.11 et MySQL 8.4, aucune adaptation ne sera nécessaire.
-
-Reste à vérifier sur le serveur avant l'installation :
-
-| Besoin | Où le voir |
+| Élément | Valeur |
 | --- | --- |
-| Extensions PHP : ctype, dom, fileinfo, filter, hash, iconv, json, libxml, mbstring, openssl, pcre, pdo_mysql (ou nd_pdo_mysql), session, tokenizer | « Select PHP Version » |
-| Chemin du PHP 8.3 en ligne de commande pour les Cron (habituellement `/opt/alt/php83/usr/bin/php`) | support, ou tâche Cron d'essai `... -v` |
-| `.htaccess` autorisé, `mod_rewrite`, `mod_headers` | essai ou support |
-| Création d'un dossier hors du web (`/home/USER/gympark-api`) | « File Manager » |
-| Certificat HTTPS (AutoSSL) | « SSL/TLS Status » |
-| Compte SMTP, port 587 (STARTTLS) ou 465 (TLS) | « Email Accounts » |
-| Requêtes `PUT` et `DELETE` non bloquées par ModSecurity | support en cas d'erreur 403/406 |
+| Compte cPanel | `gymparkt`, dossier `/home/gymparkt` |
+| Serveur | `196.203.63.37` |
+| Site vitrine | `https://www.gympark.tn` → `/home/gymparkt/public_html` |
+| Application | `https://app.gympark.tn` → `/home/gymparkt/app.gympark.tn` |
+| API (hors du web) | `/home/gymparkt/gympark-api` |
+| PHP | 8.3, `alt-php83` |
+| Base de données | MariaDB 10.3.39, `localhost:3306`, base `gymparkt_gymparkt_gympark`, utilisateur `gymparkt_app` |
+| E-mail | `mail.gympark.tn:465` (TLS), expéditeur `no-reply@gympark.tn` |
+| HTTPS | AutoSSL, redirection HTTPS activée |
 
-## 2. Préparer le paquet (sur votre ordinateur)
+L'application a été testée en local sur MariaDB 10.3.39 et sur Apache + PHP-FPM 8.3. **Rien n'a été essayé sur le serveur lui-même.** MariaDB 10.3 n'est plus maintenue depuis mai 2023 : demandez à Ooredoo si une mise à niveau est prévue (les versions plus récentes conviennent aussi).
 
-Prérequis : PHP 8.3+, Composer, Node.js/npm, rsync, zip.
+## 2. Configuration : ce qui vient de GitHub, ce qui reste sur cPanel
+
+| Fichier | Contenu | Où | Mis à jour par un déploiement ? |
+| --- | --- | --- | --- |
+| `gympark-api/production.env` | adresses, base, SMTP, réglages : **aucun secret** | GitHub | oui |
+| `gympark-api/.env` | mots de passe et clés | **uniquement sur cPanel** | **jamais** |
+
+Le dépôt GitHub est **public** : un mot de passe qui y est écrit est lisible par tout le monde et reste dans l'historique. N'ajoutez jamais `.env` à Git.
+
+Une ligne ajoutée dans `.env` remplace la même ligne de `production.env` : c'est le moyen de changer un réglage sur le serveur sans toucher à GitHub.
+
+## 3. Préparer la version à déployer (sur votre ordinateur)
+
+Prérequis : PHP 8.3+, Composer, Node.js/npm, rsync, zip, et une première fois `(cd frontend && npm ci)`. Tout doit être commité.
 
 ```bash
-(cd frontend && npm ci)
+scripts/publish-cpanel-release.sh --push
 ```
 
-```bash
-scripts/package-cpanel.sh
-```
-
-Résultat dans `release/cpanel/` : `gympark-api.zip`, `app.zip`, `www.zip` et `SHA256SUMS`. Les dépendances PHP de production sont incluses : rien à installer sur le serveur. Le paquet ne contient ni `.env`, ni tests, ni données.
+La commande construit le site, l'application et l'API avec ses dépendances, puis les enregistre sur la branche **`cpanel-release`** de GitHub. Le serveur n'a besoin ni de Composer ni de Node.js. Sans `--push`, rien n'est envoyé.
 
 Pour publier l'APK Android, uniquement une version **Release signée** (le script refuse la version Debug, non signée ou signée avec la clé Debug) :
 
 ```bash
-GYMPARK_APK_FILE=android/webview/build/outputs/apk/release/GymPark-release.apk scripts/package-cpanel.sh
+GYMPARK_APK_FILE=android/webview/build/outputs/apk/release/GymPark-release.apk scripts/publish-cpanel-release.sh --push
 ```
 
 La clé de signature définitive n'est pas créée. Elle demande votre accord, puis devra être conservée en lieu sûr (la perdre empêche toute mise à jour de l'application installée) :
@@ -57,59 +53,92 @@ python3 android/webview/build.py release
 
 (avec `GYMPARK_KEYSTORE`, `GYMPARK_KEY_ALIAS`, `GYMPARK_STORE_PASSWORD`, `GYMPARK_KEY_PASSWORD` dans l'environnement).
 
-## 3. Domaines
+## 4. Première installation
 
-Dans cPanel (« Domains ») :
+### 4.1 Récupérer la version dans cPanel
 
-| Domaine | Racine web | Contenu |
-| --- | --- | --- |
-| `gympark.tn` + `www.gympark.tn` | par ex. `/home/USER/public_html` | `www.zip` |
-| `app.gympark.tn` | par ex. `/home/USER/app.gympark.tn` | `app.zip` |
-| (aucun) | `/home/USER/gympark-api` | `gympark-api.zip` |
+1. « Files » → « Git™ Version Control » → « Create ».
+2. Activer « Clone a Repository ». URL : `https://github.com/hedi216/gympark.git`. Chemin : `repositories/gympark` (jamais dans `public_html`).
+3. « Manage » → « Basic Information » → « Checked-Out Branch » : choisir `cpanel-release`, puis « Update ».
+4. Onglet « Pull or Deploy » → « Deploy HEAD Commit ».
 
-`gympark-api` doit se trouver à côté des racines web, ou un niveau au-dessus (racine web placée dans `public_html`) : `api.php` le cherche à ces deux endroits. **Ne le placez jamais dans une racine web.** Un `.htaccess` y refuse tout accès par sécurité.
+Ce premier déploiement installe les fichiers et crée `/home/gymparkt/gympark-api/.env` avec des clés aléatoires neuves. Le journal est dans `/home/gymparkt/gympark-deploy.log`.
 
-Envoyez chaque archive avec « File Manager », puis « Extract ». Activez « Show Hidden Files » et vérifiez la présence des `.htaccess`. Si cPanel avait ajouté des lignes `AddHandler … php` dans un `.htaccess` existant (choix de la version PHP), recopiez-les en tête du nouveau fichier.
+Avant de cliquer, sauvegardez le contenu actuel de `public_html` s'il y a déjà un site. Les fichiers de même nom (`index.html`, `.htaccess`) sont remplacés ; les autres sont conservés.
 
-Permissions : dossiers 755, fichiers 644, `.env` en 600. `gympark-api/storage` et `gympark-api/bootstrap/cache` doivent être inscriptibles par votre compte.
+**Si « Git™ Version Control » n'est pas proposé** : envoyez `release/cpanel/release.zip` avec « File Manager » dans `/home/gymparkt/release`, extrayez-le, puis lancez une tâche Cron unique :
 
-## 4. Base de données et configuration
+```bash
+/bin/bash /home/gymparkt/release/deploy.sh > /home/gymparkt/deploy-cron.log 2>&1
+```
 
-1. « MySQL Databases » : créer une base, un utilisateur avec un mot de passe long, et lui donner tous les privilèges sur cette base uniquement.
-2. Dans phpMyAdmin, mettre l'interclassement de la base à `utf8mb4_bin`.
-3. Copier `gympark-api/.env.example` en `gympark-api/.env` et le remplir.
+### 4.2 Renseigner les secrets (une seule fois)
 
-| Variable | Valeur |
+Dans « File Manager » (activer « Show Hidden Files »), ouvrez `gympark-api/.env` et remplissez :
+
+| Ligne | Valeur |
 | --- | --- |
-| `APP_KEY` | `php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"` sur votre ordinateur |
-| `DB_*` | base, utilisateur, mot de passe de l'étape 1 |
-| `GYMPARK_JWT_KEY` | au moins 32 caractères aléatoires : `php -r "echo bin2hex(random_bytes(48)).PHP_EOL;"` |
-| `GYMPARK_BOOTSTRAP_ADMIN_EMAIL` / `_TEMP_PASSWORD` | premier administrateur ; mot de passe de 12 caractères minimum avec majuscule, minuscule, chiffre et symbole |
-| `FRONTEND_PUBLIC_URL`, `FRONTEND_ORIGINS` | `https://app.gympark.tn` |
-| `MAIL_*` | voir section 7 |
-| `TRUSTED_PROXIES` | voir section 6 |
+| `DB_PASSWORD` | mot de passe de l'utilisateur `gymparkt_app` |
+| `MAIL_PASSWORD` | mot de passe de la boîte `no-reply@gympark.tn` |
+| `GYMPARK_BOOTSTRAP_ADMIN_EMAIL` | adresse du premier administrateur |
+| `GYMPARK_BOOTSTRAP_ADMIN_TEMP_PASSWORD` | mot de passe provisoire (12 caractères minimum, majuscule, minuscule, chiffre, symbole) |
 
-Gardez `APP_ENV=production` et `APP_DEBUG=false`.
+Gardez les apostrophes autour des mots de passe. `APP_KEY` et `GYMPARK_JWT_KEY` sont déjà remplis : ne les changez pas.
 
-## 5. Installation
+### 4.3 Terminer
 
-Dans la configuration, `DB_HOST=localhost` et `DB_PORT=3306`. Sans SSH, créez dans « Cron Jobs » une tâche qui s'exécute une fois (réglez-la quelques minutes à l'avance), puis supprimez-la. Vérifiez le chemin de PHP auprès de l'hébergeur (sur les hébergements `alt-php`, habituellement `/opt/alt/php83/usr/bin/php` ; non vérifié sur ce serveur) :
+Relancez « Deploy HEAD Commit » (ou la tâche Cron). Le journal doit afficher « Gym Park is initialized. », une liste de lignes `OK`, puis « Deployment finished. ».
 
-```bash
-/opt/alt/php83/usr/bin/php /home/USER/gympark-api/artisan gym:install > /home/USER/gym-install.log 2>&1
-```
+Connectez-vous sur `https://app.gympark.tn/connexion` : le changement de mot de passe est imposé. Videz ensuite `GYMPARK_BOOTSTRAP_ADMIN_EMAIL` et `GYMPARK_BOOTSTRAP_ADMIN_TEMP_PASSWORD` dans `.env`.
 
-Lisez `gym-install.log` (il doit finir par « Gym Park is initialized. »), supprimez-le, puis **retirez `GYMPARK_BOOTSTRAP_ADMIN_TEMP_PASSWORD` du `.env`**. Connectez-vous sur `https://app.gympark.tn/connexion` : le changement de mot de passe est imposé. La commande peut être relancée sans risque.
+## 5. Tâches Cron
 
-Tâche permanente (planification des cours récurrents), toutes les six heures :
+PHP pour les tâches : `/opt/alt/php83/usr/bin/php`. C'est le chemin habituel d'`alt-php83` ; il n'a pas été vérifié sur votre serveur. Pour le vérifier, ainsi que les extensions, la base et la messagerie, créez une tâche unique puis lisez `gym-check.log` :
 
 ```bash
-0 */6 * * * /opt/alt/php83/usr/bin/php /home/USER/gympark-api/artisan gym:extend-schedule > /dev/null 2>&1
+/opt/alt/php83/usr/bin/php /home/gymparkt/gympark-api/artisan gym:check > /home/gymparkt/gym-check.log 2>&1
 ```
 
-### Reprendre les données de l'ancienne base PostgreSQL
+Toutes les lignes doivent commencer par `OK`. Si une extension manque, activez-la dans « Select PHP Version » (`pdo_mysql` peut s'appeler `nd_pdo_mysql`).
 
-À faire seulement s'il existe des données réelles. La base PostgreSQL est lue, jamais modifiée. Arrêtez l'ancienne API pendant l'export pour ne rien perdre.
+Tâche permanente, qui planifie les cours récurrents toutes les six heures :
+
+```bash
+0 */6 * * * /opt/alt/php83/usr/bin/php /home/gymparkt/gympark-api/artisan gym:extend-schedule > /dev/null 2>&1
+```
+
+Sauvegarde quotidienne de la base (sept jours conservés). Créez d'abord `/home/gymparkt/.my.cnf`, permissions 600, contenant `[client]`, `user=gymparkt_app` et `password="..."` :
+
+```bash
+30 2 * * * mkdir -p /home/gymparkt/backups && mysqldump --single-transaction gymparkt_gymparkt_gympark | gzip > /home/gymparkt/backups/gympark-$(date +\%u).sql.gz
+```
+
+Avec ce fichier, chaque déploiement sauvegarde aussi la base avant de modifier quoi que ce soit. Téléchargez régulièrement une copie des sauvegardes et de `.env` hors de l'hébergement.
+
+## 6. Mettre à jour depuis GitHub
+
+1. Sur votre ordinateur : `git pull`, puis `scripts/publish-cpanel-release.sh --push`.
+2. Dans cPanel, « Git™ Version Control » → « Manage » → « Pull or Deploy » : « Update from Remote », puis « Deploy HEAD Commit ».
+3. Vérifiez la fin de `gympark-deploy.log`.
+
+C'est tout. Le déploiement conserve `.env`, `storage/` (journaux), l'APK publiée et la base ; il applique les nouvelles migrations. Ne modifiez aucun fichier dans `repositories/gympark` : cPanel refuserait la mise à jour.
+
+## 7. Retour arrière et restauration
+
+- **Code** : sur votre ordinateur, revenez à une version précédente (`git revert`), republiez, puis refaites l'étape 6. En urgence, la version précédente de l'API reste dans `/home/gymparkt/gympark-api.old` : renommez les dossiers (reprenez-y le `.env` actuel).
+- **Base** : les migrations ne se défont pas. Restaurez le fichier de `/home/gymparkt/backups` avec phpMyAdmin dans une base vide, puis indiquez-la avec `DB_DATABASE` dans `.env`.
+
+Faites un essai de restauration avant l'ouverture.
+
+## 8. E-mails
+
+L'application envoie un seul type d'e-mail : les identifiants d'un adhérent ou d'un employé, avec le bouton « Envoyer par e-mail ». Aucun envoi automatique n'est prévu à d'autres moments. Les réglages sont dans `production.env`, le mot de passe dans `.env`.
+
+Utilisez un mot de passe de messagerie long et unique : s'il a été partagé, changez-le dans « Email Accounts » puis dans `.env`. Configurez SPF et DKIM (« Email Deliverability »). Premier essai : créez un adhérent de test avec **votre** adresse, envoyez ses identifiants, puis désactivez-le.
+
+## 9. Reprendre les données de l'ancienne base PostgreSQL
+
+À faire seulement s'il existe des données réelles, **avant** l'étape 4.3. La base PostgreSQL est lue, jamais modifiée. Arrêtez l'ancienne API pendant l'export.
 
 1. Sur une machine ayant accès à PostgreSQL (`psql` et Python 3) :
 
@@ -117,34 +146,21 @@ Tâche permanente (planification des cours récurrents), toutes les six heures :
 PGHOST=... PGPORT=... PGDATABASE=... PGUSER=... PGPASSWORD=... python3 scripts/migrate-data/pg_to_mysql.py /chemin/prive/gympark-data.sql
 ```
 
-2. Sur cPanel, base **vide** : exécuter par Cron `artisan migrate --force` (et non `gym:install`).
-3. Importer `gympark-data.sql` dans phpMyAdmin (compresser en `.gz` si le fichier est gros). La dernière requête affiche le nombre de lignes par table : comparez avec le résumé de l'export.
-4. Exécuter `artisan gym:install`, puis **supprimer le fichier SQL** partout (il contient des données personnelles et des empreintes de mots de passe).
+2. Sur cPanel, base vide et `DB_PASSWORD` renseigné, tâche Cron unique :
 
-Les mots de passe existants restent valides. Les sessions ouvertes sont fermées si `GYMPARK_JWT_KEY` change.
+```bash
+/opt/alt/php83/usr/bin/php /home/gymparkt/gympark-api/artisan migrate --force > /home/gymparkt/migrate.log 2>&1
+```
 
-## 6. Cloudflare et HTTPS
+3. Importer `gympark-data.sql` dans phpMyAdmin (`.gz` accepté). La dernière requête affiche le nombre de lignes par table : comparez avec le résumé de l'export.
+4. Faire l'étape 4.3, puis **supprimer le fichier SQL** partout (données personnelles et empreintes de mots de passe).
 
-- SSL/TLS : **Full (strict)**. Ne jamais utiliser « Flexible » (boucle de redirection et trafic en clair vers le serveur).
-- Obtenez le certificat côté hébergeur avant d'activer le proxy (AutoSSL, ou certificat d'origine Cloudflare).
-- Aucune règle « Cache Everything » sur `app.gympark.tn/api/*`.
-- Désactivez les fonctions qui réécrivent le JavaScript (Rocket Loader).
-- Derrière le proxy Cloudflare, toutes les requêtes semblent venir des mêmes adresses, et la limite de connexion (20 par minute et par adresse) serait partagée entre tous les visiteurs. Renseignez dans `TRUSTED_PROXIES` les plages publiées sur <https://www.cloudflare.com/ips/>, séparées par des virgules.
+Les mots de passe des utilisateurs restent valides.
 
-## 7. E-mails (SMTP)
-
-Créez l'adresse d'envoi (par ex. `no-reply@gympark.tn`), puis renseignez `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`. Port 587 : `MAIL_SCHEME=smtp` ; port 465 : `MAIL_SCHEME=smtps`. Gardez `MAIL_REQUIRE_TLS=true`. Configurez SPF et DKIM (« Email Deliverability »). Sans `MAIL_HOST`, le bouton d'envoi signale que l'e-mail n'est pas configuré ; Copier et WhatsApp restent disponibles.
-
-Premier essai : créez un adhérent de test avec **votre** adresse, envoyez ses identifiants, puis désactivez-le.
-
-## 8. Vérifications après déploiement
+## 10. Vérifications après déploiement
 
 ```bash
 curl -sS https://app.gympark.tn/api/health
-```
-
-```bash
-curl -sSI https://app.gympark.tn/downloads/GymPark.apk
 ```
 
 ```bash
@@ -155,47 +171,26 @@ curl -sSI https://www.gympark.tn/connexion
 curl -sS -o /dev/null -w "%{http_code}\n" https://app.gympark.tn/.htaccess
 ```
 
-Attendus : `{"status":"ok",…}` ; pour l'APK `200` avec `application/vnd.android.package-archive` et `attachment; filename="GymPark.apk"` (ou `404` tant qu'il n'est pas publié) ; une redirection vers `app.gympark.tn/connexion` ; `403`. Vérifiez aussi :
+Attendus : `{"status":"ok",…}` ; une redirection vers `app.gympark.tn/connexion` ; `403`. Puis :
 
 - [ ] connexion, changement de mot de passe obligatoire, déconnexion ;
 - [ ] rechargement direct de `/equipe/adherents` et `/espace-membre` ;
-- [ ] création d'un adhérent, réservation et annulation d'un vélo ;
+- [ ] création d'un adhérent, réservation et annulation d'un vélo (si ModSecurity bloque une requête `PUT` ou `DELETE` : erreur 403 ou 406, à signaler à Ooredoo) ;
 - [ ] tarifs publics sur `www.gympark.tn` ;
 - [ ] e-mail reçu ;
-- [ ] **sur un vrai téléphone Android** : installation de l'APK, connexion, retour, clavier, WhatsApp, e-mail, coupure réseau ;
-- [ ] **sur un vrai iPhone** : « Sur l'écran d'accueil » depuis Safari, ouverture plein écran, session conservée.
+- [ ] après publication de l'APK : `https://app.gympark.tn/downloads/GymPark.apk` se télécharge ;
+- [ ] **vrai téléphone Android** : installation, connexion, retour, clavier, WhatsApp, e-mail, coupure réseau ;
+- [ ] **vrai iPhone** : « Sur l'écran d'accueil » depuis Safari, plein écran, session conservée.
 
-## 9. Sauvegardes et restauration
-
-Créez `/home/USER/.my.cnf` (permissions 600) avec `[client]`, `user=` et `password=`, puis une tâche Cron quotidienne :
-
-```bash
-30 2 * * * mkdir -p /home/USER/backups && mysqldump --single-transaction USER_gympark | gzip > /home/USER/backups/gympark-$(date +\%u).sql.gz
-```
-
-Cette commande garde sept jours. Téléchargez régulièrement une copie hors de l'hébergement, avec le fichier `.env`. Les sauvegardes ne doivent jamais se trouver dans une racine web.
-
-Restauration : créer une base vide, importer le fichier dans phpMyAdmin, mettre à jour `DB_DATABASE` dans `.env`. Faites un essai de restauration avant l'ouverture.
-
-## 10. Mise à jour depuis GitHub et retour arrière
-
-1. Sauvegarder la base.
-2. Sur votre ordinateur : `git pull`, `npm ci`, puis `scripts/package-cpanel.sh`. Conservez le paquet précédent.
-3. Optionnel, maintenance : Cron unique `artisan down`.
-4. Extraire la nouvelle application dans `gympark-api-new`, y copier `.env` et `storage/`, puis renommer `gympark-api` en `gympark-api-old` et `gympark-api-new` en `gympark-api`.
-5. Remplacer le contenu des deux racines web (en gardant les dossiers `.well-known`).
-6. Cron unique `artisan gym:install` (applique les migrations), puis `artisan up`.
-
-Retour arrière : remettre l'ancien dossier et les anciennes archives web. Si une migration de base a été appliquée, restaurer aussi la sauvegarde de l'étape 1 (les migrations ne se défont pas automatiquement).
-
-## 11. Journaux et dépannage
+## 11. Dépannage
 
 Les erreurs sont dans `gympark-api/storage/logs/` (14 jours), sans valeurs saisies ni mots de passe.
 
 | Symptôme | Cause probable |
 | --- | --- |
-| `503` vide sur `/api` | `gympark-api` introuvable depuis la racine web |
-| `500` sur `/api` | version PHP, `.env`, accès à la base ou droits sur `storage/` |
-| `403` « Origine de requête non autorisée » | `FRONTEND_ORIGINS` ne correspond pas à l'adresse utilisée |
+| `503` vide sur `/api` | `gympark-api` absent : déploiement incomplet |
+| `500` sur `/api` | lancer `gym:check` (section 5) |
+| `403` « Origine de requête non autorisée » | application ouverte à une autre adresse que `https://app.gympark.tn` |
 | Connexion acceptée puis retour au formulaire | site ouvert en HTTP : le cookie de session exige HTTPS |
-| `500` sur toutes les pages | directive `.htaccess` refusée par l'hébergeur (`Options`, `Header … expr`) |
+| « Deploy HEAD Commit » grisé | un fichier a été modifié dans `repositories/gympark` |
+| « Another deployment is running » | supprimer le dossier `/home/gymparkt/.gympark-deploy.lock` |

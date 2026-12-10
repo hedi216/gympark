@@ -1,6 +1,6 @@
 <?php
 
-// MySQL 8.0.16+ or MariaDB 10.6+ (CHECK constraints must be enforced).
+// MariaDB 10.3.39+ or MySQL 8.0.16+ (CHECK constraints must be enforced).
 $mysql = [
     'driver' => env('DB_CONNECTION', 'mysql'),
     'host' => env('DB_HOST', 'localhost'),
@@ -9,9 +9,9 @@ $mysql = [
     'username' => env('DB_USERNAME', 'gympark'),
     'password' => env('DB_PASSWORD', ''),
     'unix_socket' => env('DB_SOCKET', ''),
-    'charset' => 'utf8mb4',
+    'charset' => env('DB_CHARSET', 'utf8mb4'),
     // Binary collation: same case/accent sensitive comparisons and ordering as the former PostgreSQL database.
-    'collation' => 'utf8mb4_bin',
+    'collation' => env('DB_COLLATION', 'utf8mb4_bin'),
     'prefix' => '',
     'strict' => true,
     'engine' => 'InnoDB',

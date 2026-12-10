@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the three folders to upload to cPanel, without secrets, tests or test data:
+# Builds the cPanel release (three folders and the installer), without secrets, tests or test data:
 #   release/cpanel/gympark-api  application (outside every web root)
 #   release/cpanel/app          web root of app.gympark.tn
 #   release/cpanel/www          web root of gympark.tn / www.gympark.tn
@@ -59,7 +59,6 @@ build() { # target mode
     (cd "$root/frontend/apps/public-site" &&
         VITE_APP_MODE="$2" VITE_APP_URL="$app_url" VITE_PUBLIC_SITE_URL="$www_url" VITE_API_BASE_URL=/api \
             npx vite build --outDir "$out/$1" --emptyOutDir --logLevel warn)
-    rm -f "$out/$1/_headers"
     cp "$root/deploy/cpanel/api.php" "$out/$1/api.php"
     cp "$root/deploy/cpanel/$1.htaccess" "$out/$1/.htaccess"
 }
@@ -67,14 +66,16 @@ build() { # target mode
 GYMPARK_APK_FILE= build www combined
 GYMPARK_APK_FILE="$apk" build app app
 
+# Server-side installer, run by cPanel's Git deployment or by hand.
+cp "$root/deploy/cpanel/deploy.sh" "$root/deploy/cpanel/env.secrets.example" "$out/"
+cp "$root/deploy/cpanel/cpanel.yml" "$out/.cpanel.yml"
+git -C "$root" rev-parse --short HEAD >"$out/VERSION"
+
 # Nothing private may leave this machine.
 if find "$out" \( -name '.env' -o -name '*.keystore' -o -name '*.jks' -o -name '*.sql' -o -name '*.dump' -o -name '*.log' \) -not -path '*/vendor/*' | grep .; then
     echo "Private files found in the package." >&2
     exit 1
 fi
 commit="$(git -C "$root" rev-parse --short HEAD)$(git -C "$root" diff --quiet HEAD -- || echo '+local changes')"
-for part in gympark-api app www; do
-    (cd "$out/$part" && zip -qr "../$part.zip" .)
-done
-(cd "$out" && shasum -a 256 ./*.zip > SHA256SUMS)
+(cd "$out" && zip -qr release.zip gympark-api app www deploy.sh env.secrets.example VERSION .cpanel.yml && shasum -a 256 release.zip >SHA256SUMS)
 echo "Package ready in $out (source $commit)$([ -n "$apk" ] || echo ' - WITHOUT the Android APK')"

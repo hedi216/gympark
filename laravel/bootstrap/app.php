@@ -6,6 +6,8 @@ use App\Http\Middleware\GymSession;
 use App\Http\Middleware\LoginThrottle;
 use App\Support\ApiException;
 use App\Support\ValidationProblem;
+use Dotenv\Dotenv;
+use Dotenv\Repository\RepositoryBuilder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -13,13 +15,14 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 // Stack traces written to the log must never contain argument values (passwords, personal data).
 ini_set('zend.exception_ignore_args', '1');
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(api: __DIR__.'/../routes/api.php', commands: __DIR__.'/../routes/console.php')
     ->withMiddleware(function (Middleware $middleware): void {
         // Values are validated exactly as received (passwords are never altered).
@@ -61,3 +64,13 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json(['title' => 'Le serveur a rencontré une erreur. Réessayez.', 'status' => 500], 500);
         });
     })->create();
+
+// The versioned, non-secret production settings complete the server's .env, which keeps precedence.
+// Development and tests declare another APP_ENV and never read them.
+$app->afterLoadingEnvironment(function () use ($app) {
+    if (in_array(Env::get('APP_ENV'), [null, '', 'production'], true)) {
+        Dotenv::create(RepositoryBuilder::createWithDefaultAdapters()->immutable()->make(), $app->basePath(), 'production.env')->safeLoad();
+    }
+});
+
+return $app;

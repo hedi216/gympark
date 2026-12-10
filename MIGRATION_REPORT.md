@@ -12,7 +12,7 @@ L'API a été réécrite en Laravel avec le même contrat HTTP. Le frontend Reac
 | --- | --- | --- |
 | Frontend | React / TypeScript / Vite | identique, compilé deux fois (`www` et `app`) |
 | API | ASP.NET Core 8, processus permanent | Laravel 13.46 sur PHP 8.3, PHP-FPM / LSAPI de cPanel |
-| Base | PostgreSQL 16 | MariaDB 10.3.39+ (hébergement Ooredoo Basic) ; aussi MySQL 8.4 |
+| Base | PostgreSQL 16 | MariaDB 10.3.39 (hébergement Ooredoo Basic) ; aussi MariaDB 10.11 et MySQL 8.4 |
 | Hébergement | serveur Contabo | cPanel mutualisé |
 | Tâche de fond | worker .NET toutes les 6 h | Cron `artisan gym:extend-schedule` |
 | Démarrage (migrations, premier admin) | au lancement de l'API | commande `artisan gym:install` |
@@ -25,7 +25,9 @@ L'API a été réécrite en Laravel avec le même contrat HTTP. Le frontend Reac
 | --- | --- |
 | `laravel/` | nouvelle API, migration du schéma, tests |
 | `deploy/cpanel/` | `.htaccess` des deux sites, point d'entrée `api.php`, protection du dossier privé |
-| `scripts/package-cpanel.sh` | paquet reproductible sans secrets ni données de test |
+| `scripts/package-cpanel.sh`, `scripts/publish-cpanel-release.sh` | version reproductible sans secrets ni données de test, publiée sur la branche `cpanel-release` |
+| `deploy/cpanel/deploy.sh` | installation et mise à jour sur le serveur, en conservant `.env`, `storage` et la base |
+| `laravel/production.env` | réglages de production non sensibles |
 | `scripts/migrate-data/pg_to_mysql.py` | reprise des données PostgreSQL |
 | `scripts/parity/parity.py` | comparaison requête par requête des deux API |
 | `docs/DEPLOIEMENT_CPANEL.md` | guide d'installation, sauvegarde, mise à jour, retour arrière |
@@ -185,7 +187,7 @@ Performance (3 000 adhérents) : 3 à 6 requêtes SQL par écran, listes paginé
 
 - Sur le serveur Ooredoo Basic (PHP 8.3 `alt-php83`, MariaDB 10.3.39) : extensions, chemin PHP des Cron, ModSecurity, SMTP (guide, section 1). Rien n'a été essayé sur le serveur lui-même ; les essais Playwright et Apache ont utilisé MariaDB 10.11.
 - MariaDB 10.3 n'est plus maintenue depuis mai 2023.
-- Cloudflare, certificats et domaines réels.
+- Domaines réels (certificats AutoSSL annoncés actifs).
 - APK Release : la clé de signature définitive demande votre accord ; installation sur un vrai Android.
 - Installation sur un vrai iPhone.
 - Délivrabilité des e-mails (SPF, DKIM).
@@ -204,7 +206,7 @@ Performance (3 000 adhérents) : 3 à 6 requêtes SQL par écran, listes paginé
 ## 11. Limites de cPanel et écarts assumés
 
 - Pas de processus permanent : la planification dépend du Cron.
-- La limite de connexion utilise un cache fichier et dépend de `TRUSTED_PROXIES` derrière Cloudflare.
+- La limite de connexion (20 par minute et par adresse) utilise un cache fichier.
 - Les migrations ne se défont pas : le retour arrière passe par la sauvegarde.
 - Ajout défensif : une planification Spinning est plafonnée à 3 700 séances par demande, pour rester dans le temps d'exécution d'un mutualisé.
 

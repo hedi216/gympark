@@ -6,7 +6,8 @@ Replaces the former ASP.NET Core / PostgreSQL API with the same HTTP contract. R
 
 ```bash
 composer install
-cp .env.example .env   # then set APP_ENV=local, database access and secrets
+cp .env.example .env   # local development: APP_ENV=local, database access and secrets
+# (production uses production.env plus a secrets-only .env on the server)
 php artisan gym:install
 PHP_CLI_SERVER_WORKERS=6 php artisan serve --port=5154
 ```

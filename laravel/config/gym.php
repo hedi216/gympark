@@ -19,6 +19,4 @@ return [
     'bootstrap_password' => env('GYMPARK_BOOTSTRAP_ADMIN_TEMP_PASSWORD'),
     // Version-controlled business facts shared with the React build (copied into the package).
     'config_path' => env('GYMPARK_CONFIG_PATH'),
-    // Reverse proxies allowed to provide the client address (Cloudflare ranges), comma separated.
-    'trusted_proxies' => $list(env('TRUSTED_PROXIES')),
 ];

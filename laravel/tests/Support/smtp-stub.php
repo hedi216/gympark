@@ -1,8 +1,11 @@
 <?php
 
-// Test-only SMTP server: php smtp-stub.php <directory>. Rejects recipients while <directory>/reject exists.
+// Test-only SMTP server: php smtp-stub.php <directory> [certificate.pem]. Rejects recipients while <directory>/reject exists.
+// With a certificate it speaks TLS from the first byte, as port 465 does.
 $directory = $argv[1];
-$server = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+$context = stream_context_create(isset($argv[2]) ? ['ssl' => ['local_cert' => $argv[2]]] : []);
+$scheme = isset($argv[2]) ? 'tls' : 'tcp';
+$server = stream_socket_server("$scheme://127.0.0.1:0", $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
 file_put_contents("$directory/port", parse_url('tcp://'.stream_socket_get_name($server, false), PHP_URL_PORT));
 while ($client = stream_socket_accept($server, 120)) {
     fwrite($client, "220 localhost test SMTP\r\n");

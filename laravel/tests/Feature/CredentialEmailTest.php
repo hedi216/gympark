@@ -47,4 +47,35 @@ class CredentialEmailTest extends TestCase
             rmdir($directory);
         }
     }
+
+    public function test_implicit_tls_as_on_port_465_delivers_the_message(): void
+    {
+        $directory = sys_get_temp_dir().'/gympark-smtps-'.bin2hex(random_bytes(6));
+        mkdir($directory);
+        $key = openssl_pkey_new(['private_key_bits' => 2048]);
+        $certificate = openssl_csr_sign(openssl_csr_new(['commonName' => 'localhost'], $key), null, $key, 1);
+        openssl_x509_export($certificate, $public);
+        openssl_pkey_export($key, $private);
+        file_put_contents("$directory/certificate.pem", $public.$private);
+        $stub = proc_open([PHP_BINARY, __DIR__.'/../Support/smtp-stub.php', $directory, "$directory/certificate.pem"], [], $pipes);
+        try {
+            for ($i = 0; $i < 100 && ! is_file("$directory/port"); $i++) {
+                usleep(50000);
+            }
+            // The self-signed certificate of this test is the only reason to skip verification.
+            config(['mail.mailers.smtp.scheme' => 'smtps', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => (int) file_get_contents("$directory/port"),
+                'mail.mailers.smtp.require_tls' => true, 'mail.mailers.smtp.verify_peer' => false,
+                'mail.from.address' => 'no-reply@test.local', 'gym.public_url' => 'https://app.test.local']);
+            Mail::purge('smtp');
+            $admin = $this->admin();
+            $created = $admin->post('members', ['email' => 'tls@test.local', 'username' => 'tls'])->assertSuccessful()->json();
+            $admin->post("members/{$created['account']['id']}/send-credentials", ['temporaryPassword' => $created['temporaryPassword']])->assertOk();
+            $this->assertStringContainsString('https://app.test.local/connexion', quoted_printable_decode(file_get_contents("$directory/message")));
+        } finally {
+            proc_terminate($stub);
+            proc_close($stub);
+            array_map('unlink', glob("$directory/*"));
+            rmdir($directory);
+        }
+    }
 }
