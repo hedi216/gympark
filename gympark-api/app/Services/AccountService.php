@@ -28,14 +28,15 @@ class AccountService
         ];
     }
 
+    /** "nom.prenom": compound names are written together, so the only dot separates the two. */
     public function suggest(?string $first, ?string $last): string
     {
-        $root = Str::slug("$first.$last") ?: 'gympark';
-        $root = substr($root, 0, 80);
+        $part = fn (?string $name) => substr(str_replace('.', '', Str::slug((string) $name)), 0, 40) ?: 'gympark';
+        $root = $part($last).'.'.$part($first);
         $value = $root;
         $suffix = 1;
         while (Sql::table('UserAccounts')->where('Username', $value)->exists()) {
-            $value = $root.'.'.(++$suffix);
+            $value = $root.(++$suffix);
         }
 
         return $value;
@@ -48,11 +49,12 @@ class AccountService
             ->update(['SearchText' => Str::slug("$a->FirstName $a->LastName $a->Username $a->Phone $a->Email")]);
     }
 
-    private function username(?string $username, ?string $first, ?string $last, ?string $except = null): string
+    private function username(?string $username, ?string $first, ?string $last, ?string $except = null, ?string $current = null): string
     {
         $value = Str::blank($username) ? $this->suggest($first, $last) : Str::lower(Str::trim($username));
-        if (! preg_match('/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/D', $value) || strlen($value) > 100) {
-            throw new ApiException(400, 'Le username doit contenir des lettres sans accents, chiffres, points, tirets ou underscores.');
+        // An account created before this rule keeps its username as long as nobody changes it.
+        if ($value !== $current && (! preg_match('/^[a-z0-9]+\.[a-z0-9]+$/D', $value) || strlen($value) > 100)) {
+            throw new ApiException(400, 'Le username doit suivre le format nom.prenom : un seul point, sans espaces, accents ni tirets.');
         }
         if (Sql::table('UserAccounts')->where('Username', $value)->when($except, fn ($q) => $q->where('Id', '!=', $except))->exists()) {
             throw new ApiException(409, 'Ce username est déjà utilisé.');
@@ -191,7 +193,7 @@ class AccountService
             if ((bool) $a->IsActive !== $active) {
                 $this->audit($active ? 'AccountActivated' : 'AccountDeactivated', $a, $actor);
             }
-            $username = $this->username($input['username'] ?? $a->Username, $input['firstName'], $input['lastName'], $id);
+            $username = $this->username($input['username'] ?? $a->Username, $input['firstName'], $input['lastName'], $id, $a->Username);
             $email = Str::trim($input['email']);
             $first = Str::trim($input['firstName']);
             $last = Str::trim($input['lastName']);

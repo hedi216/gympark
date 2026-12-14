@@ -3,7 +3,7 @@
         'name' => 'gympark/api',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '77d60dea482160475058429450c342e7e408e418',
+        'reference' => '7163f0a31f3de4fea59d8228139698355ca01af3',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -130,7 +130,7 @@
         'gympark/api' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '77d60dea482160475058429450c342e7e408e418',
+            'reference' => '7163f0a31f3de4fea59d8228139698355ca01af3',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
