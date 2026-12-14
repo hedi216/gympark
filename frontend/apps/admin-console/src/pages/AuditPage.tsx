@@ -31,12 +31,10 @@ export function AuditPage() {
       entityId: string;
       actor: string;
       actorName?: string;
-      actorEmail?: string;
       actorRole?: string;
       target?: string;
-      changes?: string[];
+      changes?: { field: string; before: string | null; after: string }[];
       createdAt: string;
-      details: string;
     }[];
   }>(`/spinning/audit?page=${page}`);
   return (
@@ -44,34 +42,39 @@ export function AuditPage() {
       <p className="eyebrow">Traçabilité</p>
       <h1>Historique des actions</h1>
       <Feedback {...r} />
-      {r.data?.items.map((a) => {
-        const who = [a.actorName || a.actor, a.actorRole]
-          .filter(Boolean)
-          .join(" · ");
-        return (
-          <article className="panel" key={a.id}>
-            <div className="toolbar">
-              <strong>{actions[a.action] || a.action}</strong>
-              <span>{dateLabel(a.createdAt)}</span>
-            </div>
-            <p>Par {who}</p>
-            {a.target && <p>{a.target}</p>}
-            <details>
-              <summary>Détails de la modification</summary>
-              <div className="audit-details">
-                <p>
-                  Fait par : {who}
-                  {a.actorEmail && ` · ${a.actorEmail}`}
-                </p>
-                <p>Le : {dateLabel(a.createdAt)}</p>
-                {(a.changes ?? [a.details]).map((line, index) => (
-                  <p key={index}>{line}</p>
+      {r.data?.items.map((a) => (
+        <article className="panel" key={a.id}>
+          <div className="toolbar">
+            <strong>{actions[a.action] || a.action}</strong>
+            <span>{dateLabel(a.createdAt)}</span>
+          </div>
+          {a.target && <p>{a.target}</p>}
+          {!!a.changes?.length && (
+            <table className="audit-changes">
+              <thead>
+                <tr>
+                  <th scope="col">Modification</th>
+                  <th scope="col">Ancienne valeur</th>
+                  <th scope="col">Nouvelle valeur</th>
+                </tr>
+              </thead>
+              <tbody>
+                {a.changes.map((c) => (
+                  <tr key={c.field}>
+                    <th scope="row">{c.field}</th>
+                    <td>{c.before ?? "—"}</td>
+                    <td>{c.after}</td>
+                  </tr>
                 ))}
-              </div>
-            </details>
-          </article>
-        );
-      })}
+              </tbody>
+            </table>
+          )}
+          <p>
+            {a.changes?.length ? "Modifié par" : "Fait par"} :{" "}
+            {[a.actorName || a.actor, a.actorRole].filter(Boolean).join(" · ")}
+          </p>
+        </article>
+      ))}
       <div className="pagination">
         <button
           className="action-button secondary"

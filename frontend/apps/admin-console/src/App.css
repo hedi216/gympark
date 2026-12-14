@@ -552,13 +552,28 @@
   color: #a9cf03;
   margin-right: 12px;
 }
-.team-app .audit-details {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 350px;
-  overflow-y: auto;
-  color: #abb6ad;
+.team-app .audit-changes {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 12px 0;
   font-size: 14px;
+}
+.team-app .audit-changes th,
+.team-app .audit-changes td {
+  padding: 8px 10px 8px 0;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #29322d;
+}
+.team-app .audit-changes thead th {
+  color: #8f998f;
+  font-size: 12px;
+  font-weight: 500;
+}
+.team-app .audit-changes td:last-child {
+  color: #badd1b;
 }
 .team-app .details-row {
   display: flex;

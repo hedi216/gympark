@@ -71,11 +71,15 @@ class SpinningService
             throw new ApiException(400, 'Le délai doit être un entier positif ou nul.');
         }
         Db::transaction(function () use ($input, $actor) {
+            $this->lockRoom();
+            $old = $this->policy();
             Sql::table('SpinPolicies')->where('Id', 1)->update([
                 'CancellationEnabled' => $input['cancellationEnabled'], 'CancellationDeadlineHours' => $input['cancellationDeadlineHours'],
                 'SanctionsEnabled' => $input['sanctionsEnabled'], 'SanctionThreshold' => $input['sanctionThreshold'],
             ]);
-            $this->audit('PolicyChanged', $actor, details: Audit::json(array_combine(array_map('ucfirst', array_keys($input)), $input)));
+            $values = fn (array $p) => ['CancellationEnabled' => (bool) $p['cancellationEnabled'], 'CancellationDeadlineHours' => (int) $p['cancellationDeadlineHours'],
+                'SanctionsEnabled' => (bool) $p['sanctionsEnabled'], 'SanctionThreshold' => (int) $p['sanctionThreshold']];
+            $this->audit('PolicyChanged', $actor, details: Audit::json(['before' => $values($old), 'after' => $values($input)]));
         });
 
         return $this->policy();

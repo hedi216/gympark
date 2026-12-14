@@ -232,16 +232,25 @@ class SpinningTest extends TestCase
             $this->assertNotSame('', $entry['actorName']);
             $this->assertNotSame('', $entry['actorRole']);
             $this->assertNotSame('', $entry['target'], $entry['action']);
-            $readable = $entry['actorName'].$entry['target'].implode(' ', $entry['changes']);
+            $readable = $entry['actorName'].$entry['target'].json_encode($entry['changes']);
             $this->assertDoesNotMatchRegularExpression('/[0-9a-f]{8}-[0-9a-f]{4}-/', $readable, $entry['action']);
         }
         $reset = $history->firstWhere('action', 'SanctionReset');
         $this->assertStringContainsString('Adhérent : ', $reset['target']);
-        $this->assertStringContainsString('Absences comptées', $reset['changes'][0]);
+        $this->assertSame('Absences comptées', $reset['changes'][0]['field']);
+        $this->assertSame('0', $reset['changes'][0]['after']);
         $absent = $history->firstWhere('action', 'Absent');
         $this->assertStringContainsString('Séance du ', $absent['target']);
         $this->assertStringContainsString('Vélo ', $absent['target']);
-        $this->assertSame(['Confirmée → Absent'], $absent['changes']);
+        $this->assertSame([['field' => 'Présence', 'before' => 'Confirmée', 'after' => 'Absent']], $absent['changes']);
+
+        // Only what really changed is listed, with the value it replaced.
+        $admin = $this->login(self::ADMIN, self::CHANGED);
+        $policy = $admin->get('spinning/policy')->json();
+        $rules = array_intersect_key($policy, array_flip(['cancellationEnabled', 'cancellationDeadlineHours', 'sanctionsEnabled', 'sanctionThreshold']));
+        $admin->put('spinning/policy', ['sanctionThreshold' => $policy['sanctionThreshold'] + 2] + $rules)->assertSuccessful();
+        $latest = collect($admin->get('spinning/audit')->json('items'))->firstWhere('action', 'PolicyChanged');
+        $this->assertSame([['field' => 'Absences avant blocage', 'before' => (string) $policy['sanctionThreshold'], 'after' => (string) ($policy['sanctionThreshold'] + 2)]], $latest['changes']);
     }
 
     public function test_recurrence_layout_protection_corrections_policy_and_staff_booking_work_together(): void
