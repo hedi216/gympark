@@ -224,6 +224,24 @@ class SpinningTest extends TestCase
             $this->assertNotEmpty($entry['createdAt']);
         }
         $this->assertGreaterThanOrEqual(5, DB::table('SpinAudits')->where('MemberId', $memberId)->count());
+
+        // The team reads names and sentences, not identifiers.
+        $history = collect($this->login(self::ADMIN, self::CHANGED)->get('spinning/audit')->assertOk()->json('items'));
+        $this->assertNotEmpty($history);
+        foreach ($history as $entry) {
+            $this->assertNotSame('', $entry['actorName']);
+            $this->assertNotSame('', $entry['actorRole']);
+            $this->assertNotSame('', $entry['target'], $entry['action']);
+            $readable = $entry['actorName'].$entry['target'].implode(' ', $entry['changes']);
+            $this->assertDoesNotMatchRegularExpression('/[0-9a-f]{8}-[0-9a-f]{4}-/', $readable, $entry['action']);
+        }
+        $reset = $history->firstWhere('action', 'SanctionReset');
+        $this->assertStringContainsString('Adhérent : ', $reset['target']);
+        $this->assertStringContainsString('Absences comptées', $reset['changes'][0]);
+        $absent = $history->firstWhere('action', 'Absent');
+        $this->assertStringContainsString('Séance du ', $absent['target']);
+        $this->assertStringContainsString('Vélo ', $absent['target']);
+        $this->assertSame(['Confirmée → Absent'], $absent['changes']);
     }
 
     public function test_recurrence_layout_protection_corrections_policy_and_staff_booking_work_together(): void

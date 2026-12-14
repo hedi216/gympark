@@ -30,6 +30,11 @@ export function AuditPage() {
       entityType: string;
       entityId: string;
       actor: string;
+      actorName?: string;
+      actorEmail?: string;
+      actorRole?: string;
+      target?: string;
+      changes?: string[];
       createdAt: string;
       details: string;
     }[];
@@ -39,24 +44,34 @@ export function AuditPage() {
       <p className="eyebrow">Traçabilité</p>
       <h1>Historique des actions</h1>
       <Feedback {...r} />
-      {r.data?.items.map((a) => (
-        <article className="panel" key={a.id}>
-          <div className="toolbar">
-            <strong>{actions[a.action] || a.action}</strong>
-            <span>{dateLabel(a.createdAt)}</span>
-          </div>
-          <p>Par {a.actor}</p>
-          <p>
-            {a.entityType} · {a.entityId}
-          </p>
-          {a.details && (
+      {r.data?.items.map((a) => {
+        const who = [a.actorName || a.actor, a.actorRole]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <article className="panel" key={a.id}>
+            <div className="toolbar">
+              <strong>{actions[a.action] || a.action}</strong>
+              <span>{dateLabel(a.createdAt)}</span>
+            </div>
+            <p>Par {who}</p>
+            {a.target && <p>{a.target}</p>}
             <details>
               <summary>Détails de la modification</summary>
-              <pre className="audit-details">{a.details}</pre>
+              <div className="audit-details">
+                <p>
+                  Fait par : {who}
+                  {a.actorEmail && ` · ${a.actorEmail}`}
+                </p>
+                <p>Le : {dateLabel(a.createdAt)}</p>
+                {(a.changes ?? [a.details]).map((line, index) => (
+                  <p key={index}>{line}</p>
+                ))}
+              </div>
             </details>
-          )}
-        </article>
-      ))}
+          </article>
+        );
+      })}
       <div className="pagination">
         <button
           className="action-button secondary"
