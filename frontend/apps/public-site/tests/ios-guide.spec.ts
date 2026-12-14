@@ -55,19 +55,39 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 568]]
   });
 }
 
-test("Safari on iPhone gets its own instructions, never the Chrome screenshots", async ({ browser }) => {
-  const context = await browser.newContext({ ...devices["iPhone 13"], defaultBrowserType: undefined });
-  const page = await context.newPage();
-  await page.goto("http://localhost:5180/connexion");
-  await page.getByRole("button", { name: "Télécharger pour iOS" }).tap();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("button", { name: "Safari" })).toHaveAttribute("aria-pressed", "true");
-  for (let i = 0; i < 3; i++) {
-    await expect(dialog.locator(".ios-guide-figure img")).toHaveCount(0);
-    await dialog.getByRole("button", { name: "Étape suivante" }).tap();
-  }
-  await expect(dialog.locator(".ios-guide-figure img")).toHaveAttribute("src", "/ios-guide/04-ouvrir-gym-park.png");
-  await dialog.getByRole("button", { name: "Chrome" }).tap();
-  await expect(dialog.locator(".ios-guide-figure img")).toHaveAttribute("src", "/ios-guide/01-partager.png");
-  await context.close();
-});
+const safari = [
+  ["puis sélectionnez « Partager ».", "01-safari-partager"],
+  ["Sélectionnez « Sur l’écran d’accueil » dans le menu de partage.", "02-safari-ajouter-ecran-accueil"],
+  ["Conservez le nom Gym Park, laissez « Ouvrir comme app web » activé", "03-safari-confirmer-ajout"],
+  [chrome[3][0], "04-safari-ouvrir-gym-park"],
+  chrome[4],
+];
+
+for (const device of ["iPhone 13", "iPhone SE"]) {
+  test(`Chrome comes first, Safari shows its own screenshots on ${device}`, async ({ browser }) => {
+    const context = await browser.newContext({ ...devices[device], defaultBrowserType: undefined });
+    const page = await context.newPage();
+    await page.goto("http://localhost:5180/connexion");
+    await page.getByRole("button", { name: "Télécharger pour iOS" }).tap();
+    const dialog = page.getByRole("dialog");
+    // Even in Safari, the guide opens on Chrome, listed first.
+    await expect(dialog.getByRole("group", { name: "Votre navigateur" }).getByRole("button")).toHaveText(["Chrome", "Safari"]);
+    await expect(dialog.getByRole("button", { name: "Chrome" })).toHaveAttribute("aria-pressed", "true");
+    await dialog.getByRole("button", { name: "Safari" }).tap();
+    const picture = dialog.locator(".ios-guide-figure img");
+    for (const [i, [text, image]] of safari.entries()) {
+      await expect(dialog).toContainText(text);
+      await expect(dialog).toContainText(i < 4 ? `Étape ${i + 1} sur 4` : "Terminé");
+      await expect(picture).toHaveAttribute("src", `/ios-guide/${image}.png`);
+      await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+      expect(await page.evaluate(() => document.querySelector("dialog")!.scrollWidth - document.querySelector("dialog")!.clientWidth)).toBe(0);
+      if (i < 4) await dialog.getByRole("button", { name: "Étape suivante" }).tap();
+    }
+    await dialog.getByRole("button", { name: "Chrome" }).tap();
+    await expect(picture).toHaveAttribute("src", "/ios-guide/01-partager.png");
+    await dialog.getByRole("button", { name: "Fermer" }).tap();
+    await page.getByRole("button", { name: "Télécharger pour iOS" }).tap();
+    await expect(dialog.getByRole("button", { name: "Chrome" })).toHaveAttribute("aria-pressed", "true");
+    await context.close();
+  });
+}
