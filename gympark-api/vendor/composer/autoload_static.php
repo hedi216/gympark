@@ -485,6 +485,7 @@ class ComposerStaticInitcb49cf6ae1cf6a97ddd9697504af301f
         'App\\Http\\Middleware\\LoginThrottle' => __DIR__ . '/../..' . '/app/Http/Middleware/LoginThrottle.php',
         'App\\Services\\AccountService' => __DIR__ . '/../..' . '/app/Services/AccountService.php',
         'App\\Services\\Audit' => __DIR__ . '/../..' . '/app/Services/Audit.php',
+        'App\\Services\\AuditPresenter' => __DIR__ . '/../..' . '/app/Services/AuditPresenter.php',
         'App\\Services\\AuthService' => __DIR__ . '/../..' . '/app/Services/AuthService.php',
         'App\\Services\\BookingService' => __DIR__ . '/../..' . '/app/Services/BookingService.php',
         'App\\Services\\BootstrapService' => __DIR__ . '/../..' . '/app/Services/BootstrapService.php',

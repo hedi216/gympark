@@ -580,8 +580,10 @@ class SpinningService
         $rows = Sql::table('SpinAudits as a')->join('UserAccounts as u', 'u.Id', '=', 'a.ActorUserId')
             ->orderByDesc('a.CreatedAt')->orderBy('a.Id')->offset(($page - 1) * 50)->limit(50)->get(['a.*', 'u.Username']);
 
+        $readable = (new AuditPresenter)->present($rows);
+
         return [
-            'items' => $rows->map(fn ($a) => [
+            'items' => $rows->map(fn ($a) => $readable[$a->Id] + [
                 'id' => $a->Id, 'action' => $a->Action, 'entityType' => $a->EntityType, 'entityId' => $a->EntityId, 'memberId' => $a->MemberId,
                 'reservationId' => $a->ReservationId, 'details' => $a->Details, 'createdAt' => Time::iso($a->CreatedAt), 'actor' => $a->Username,
             ])->all(),

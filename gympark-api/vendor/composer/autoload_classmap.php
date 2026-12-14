@@ -22,6 +22,7 @@ return array(
     'App\\Http\\Middleware\\LoginThrottle' => $baseDir . '/app/Http/Middleware/LoginThrottle.php',
     'App\\Services\\AccountService' => $baseDir . '/app/Services/AccountService.php',
     'App\\Services\\Audit' => $baseDir . '/app/Services/Audit.php',
+    'App\\Services\\AuditPresenter' => $baseDir . '/app/Services/AuditPresenter.php',
     'App\\Services\\AuthService' => $baseDir . '/app/Services/AuthService.php',
     'App\\Services\\BookingService' => $baseDir . '/app/Services/BookingService.php',
     'App\\Services\\BootstrapService' => $baseDir . '/app/Services/BootstrapService.php',
