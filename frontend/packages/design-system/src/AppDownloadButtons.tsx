@@ -10,7 +10,12 @@ export function AppDownloadButtons() {
     typeof navigator !== "undefined" &&
     /Android/i.test(navigator.userAgent) &&
     /;\s*wv[;)]/i.test(navigator.userAgent);
-  if (inAndroidWebView) return null;
+  // Opened from the home-screen icon (iOS or Android): the application is already installed.
+  const installed =
+    typeof window !== "undefined" &&
+    (window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true);
+  if (inAndroidWebView || installed) return null;
 
   function downloadAndroid() {
     const link = document.createElement("a");

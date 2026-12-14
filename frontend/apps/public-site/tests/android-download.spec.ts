@@ -56,3 +56,16 @@ test("existing APK WebView hides both app download buttons", async ({ browser })
   await expect(page.getByRole("button", { name: "Se connecter", exact: true })).toBeVisible();
   await context.close();
 });
+
+test("the home-screen application hides both app download buttons", async ({ browser }) => {
+  for (const installed of [true, false]) {
+    const context = await browser.newContext({ ...devices["iPhone 13"] });
+    // Safari sets this only when the page is opened from its home-screen icon.
+    await context.addInitScript((value) => Object.defineProperty(navigator, "standalone", { value }), installed);
+    const page = await context.newPage();
+    await page.goto("http://localhost:5180/connexion");
+    await expect(page.getByRole("button", { name: "Se connecter", exact: true })).toBeVisible();
+    await expect(page.locator(".app-downloads")).toHaveCount(installed ? 0 : 1);
+    await context.close();
+  }
+});
