@@ -67,9 +67,10 @@ function Shell() {
   return (
     <div className="shell">
       <aside className={open ? "nav-open" : ""}>
-        <a href={PUBLIC_URL}>
+        {/* Internal route: the public site is another origin, outside the installed app and its session. */}
+        <Link to="/equipe" onClick={() => setOpen(false)}>
           <img src={config.logo} alt="Gym Park" width="85" height="85" />
-        </a>
+        </Link>
         <p className="eyebrow">
           {user?.role === "ADMIN" ? "Espace administrateur" : "Espace employé"}
         </p>
