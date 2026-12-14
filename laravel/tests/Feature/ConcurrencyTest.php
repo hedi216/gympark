@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\Time;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /** Simultaneous requests against a real multi-process PHP server sharing the test database. */
@@ -119,5 +120,48 @@ class ConcurrencyTest extends TestCase
         $this->assertSingleWinner($this->race(array_map(fn ($m) => ["spinning/sessions/$first/reservations", ['bikeId' => $bike], $m['cookie']], $members)), 'same bike');
         $this->assertSingleWinner($this->race(array_map(fn ($b) => ["spinning/sessions/$second/reservations", ['bikeId' => $b['bikeId']], $members[0]['cookie']], $layout['bikes'])), 'same member');
         $this->assertSingleWinner($this->race(array_fill(0, 6, ['members', ['email' => 'twin@test.local'], $admin->cookie])), 'same email');
+    }
+
+    public function test_two_or_three_people_on_the_same_bike_get_exactly_one_reservation(): void
+    {
+        $admin = $this->admin();
+        $members = [];
+        for ($i = 0; $i < 3; $i++) {
+            [$client, $account] = $this->createAccount($admin, 'members', "rider$i");
+            $members[] = ['client' => $client, 'cookie' => $client->cookie, 'id' => $account['memberId']];
+        }
+        $layout = $admin->post('spinning/layouts', ['bikes' => [['row' => 0, 'column' => 0], ['row' => 0, 'column' => 1]]])->assertSuccessful()->json();
+        $start = Time::addDays(Time::today(), 3);
+        $admin->post('spinning/schedule', ['layoutId' => $layout['id'], 'startDate' => $start, 'endDate' => Time::addDays($start, 11),
+            'weekdays' => range(0, 6), 'startTime' => '18:00:00', 'endTime' => '19:00:00'])->assertSuccessful();
+        $sessions = array_column($admin->get('spinning/manage/sessions')->json(), 'id');
+        $this->assertCount(12, $sessions);
+        $bike = $layout['bikes'][0]['bikeId'];
+        $book = fn (string $session, array $m) => ["spinning/sessions/$session/reservations", ['bikeId' => $bike], $m['cookie']];
+        $holders = fn (string $session) => DB::table('SpinReservations')->where('SessionId', $session)->where('BikeId', $bike)
+            ->where('Status', 'Confirmed')->pluck('MemberId');
+
+        // Repeated rounds: a race that is only sometimes safe must not pass by luck.
+        foreach ([2, 2, 2, 2, 2, 3, 3, 3, 3, 3] as $round => $people) {
+            $session = $sessions[$round];
+            $this->assertSingleWinner($this->race(array_map(fn ($m) => $book($session, $m), array_slice($members, 0, $people))), "$people members, round $round");
+            $this->assertCount(1, $holders($session), "database, round $round");
+        }
+
+        // The reception books the bike for one member while another member takes it.
+        $session = $sessions[10];
+        $this->assertSingleWinner($this->race([
+            ["spinning/sessions/$session/staff-reservations", ['memberId' => $members[0]['id'], 'bikeId' => $bike], $admin->cookie],
+            $book($session, $members[1]),
+        ]), 'staff against member');
+        $this->assertCount(1, $holders($session));
+
+        // A bike freed by a cancellation can be taken again, still by one person only.
+        $session = $sessions[11];
+        $reservation = $members[0]['client']->post("spinning/sessions/$session/reservations", ['bikeId' => $bike])->assertSuccessful()->json('id');
+        $members[0]['client']->delete("spinning/reservations/$reservation")->assertSuccessful();
+        $this->assertCount(0, $holders($session));
+        $this->assertSingleWinner($this->race([$book($session, $members[1]), $book($session, $members[2])]), 'freed bike');
+        $this->assertCount(1, $holders($session));
     }
 }
