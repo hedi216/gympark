@@ -296,7 +296,8 @@ function AccountForm({
     [manual, setManual] = useState(account !== "new");
   const action = useAction();
   useEffect(() => {
-    if (manual) return;
+    // "nom.prenom" needs both names before anything can be proposed.
+    if (manual || !form.firstName?.trim() || !form.lastName?.trim()) return;
     let current = true;
     const timer = setTimeout(() => {
       request<{ username: string }>(
@@ -348,6 +349,14 @@ function AccountForm({
                 key === "email" ? "email" : key === "phone" ? "tel" : "text"
               }
               autoCapitalize={key === "username" ? "none" : undefined}
+              {...(key === "username" &&
+              (account === "new" || form.username !== account.username)
+                ? {
+                    pattern: "[A-Za-z0-9]+\\.[A-Za-z0-9]+",
+                    title:
+                      "Format nom.prenom : un seul point, sans espaces, accents ni tirets.",
+                  }
+                : {})}
               maxLength={key === "email" ? 254 : key === "phone" ? 40 : 100}
               value={form[key] || ""}
               onChange={(e) => {

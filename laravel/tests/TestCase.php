@@ -79,6 +79,8 @@ abstract class TestCase extends BaseTestCase
     /** @return array{0: ApiClient, 1: array, 2: string} signed-in client, account, temporary password */
     protected function createAccount(ApiClient $creator, string $kind, string $username, array $extra = []): array
     {
+        // Usernames are "nom.prenom": short test names are completed.
+        $username = str_contains($username, '.') ? $username : "gym.$username";
         $created = $creator->post($kind, $extra + ['email' => "$username@test.local", 'username' => $username])->assertSuccessful()->json();
 
         return [$this->login($username, $created['temporaryPassword']), $created['account'], $created['temporaryPassword']];

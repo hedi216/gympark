@@ -15,22 +15,22 @@ class AccountsAndSecurityTest extends TestCase
         $admin = $this->admin();
         [$staff] = $this->createAccount($admin, 'employees', 'employe');
         $profile = ['firstName' => 'Hédi', 'lastName' => 'Ben Ali', 'phone' => '20123456', 'isActive' => true];
-        [$member, $account, $temporary] = $this->createAccount($staff, 'members', 'hedi.ben.ali', $profile);
+        [$member, $account, $temporary] = $this->createAccount($staff, 'members', 'benali.hedi', $profile);
         $id = $account['id'];
-        $this->assertSame('hedi.ben.ali', $account['username']);
+        $this->assertSame('benali.hedi', $account['username']);
         $staff->post('employees', ['email' => 'no@test.local'])->assertStatus(403);
         foreach (['employees', 'spinning/policy', 'spinning/audit', 'settings/pricing'] as $path) {
             $staff->get($path)->assertStatus(403);
         }
-        $staff->post('members', ['email' => 'new@test.local', 'username' => 'HEDI.BEN.ALI'])->assertStatus(409);
-        $this->assertSame('hedi.ben.ali.2', $staff->get('members/suggest-username?firstName=H%C3%A9di&lastName=Ben%20Ali')->json('username'));
-        foreach (['Hédi', 'ben', 'hedi.ben.ali', '20123456', 'hedi.ben.ali@test.local'] as $search) {
+        $staff->post('members', ['email' => 'new@test.local', 'username' => 'BENALI.HEDI'])->assertStatus(409);
+        $this->assertSame('benali.hedi2', $staff->get('members/suggest-username?firstName=H%C3%A9di&lastName=Ben%20Ali')->json('username'));
+        foreach (['Hédi', 'ben', 'benali.hedi', '20123456', 'benali.hedi@test.local'] as $search) {
             $this->assertSame(1, $staff->get('members?search='.rawurlencode($search))->json('total'), $search);
         }
         $member->post("members/$id/reset-password")->assertStatus(403);
         $reset = $staff->post("members/$id/reset-password")->assertSuccessful()->json('temporaryPassword');
         $member->get('auth/me')->assertStatus(401);
-        $restricted = $this->login('hedi.ben.ali', $reset, false);
+        $restricted = $this->login('benali.hedi', $reset, false);
         $restricted->get('spinning/me')->assertStatus(403);
         $staff->post("members/$id/send-credentials", ['temporaryPassword' => $reset])->assertStatus(503);
         $staff->post("members/$id/deactivate")->assertSuccessful();
@@ -38,7 +38,7 @@ class AccountsAndSecurityTest extends TestCase
         $staff->post("members/$id/reactivate")->assertSuccessful();
 
         $this->travelToInstant($this->now()->addHours(73));
-        $this->anonymous()->post('auth/login', ['email' => 'hedi.ben.ali', 'password' => $reset])->assertStatus(401);
+        $this->anonymous()->post('auth/login', ['email' => 'benali.hedi', 'password' => $reset])->assertStatus(401);
 
         // Sessions are one hour long, so sign in again after the jump in time.
         $admin = $this->login(self::ADMIN, self::CHANGED);
@@ -55,6 +55,38 @@ class AccountsAndSecurityTest extends TestCase
         $this->assertStringNotContainsString($reset, $audit->getContent());
         $this->assertStringNotContainsString($temporary, $audit->getContent());
         $this->assertContains('PasswordReset', array_column($audit->json('items'), 'action'));
+    }
+
+    public function test_usernames_are_lastname_dot_firstname_with_a_single_dot(): void
+    {
+        $admin = $this->admin();
+        $examples = [
+            ['Mohamed Hedi', 'Marzouk', 'marzouk.mohamedhedi'],
+            ['Hedi', 'Ben Afia', 'benafia.hedi'],
+            ['Ahmed Salah', 'Ben Ammar', 'benammar.ahmedsalah'],
+            ['Jean-François', "D'Angelo", 'dangelo.jeanfrancois'],
+        ];
+        foreach (['members', 'employees'] as $kind) {
+            foreach ($examples as $i => [$first, $last, $expected]) {
+                $expected .= $kind === 'employees' ? '2' : ''; // the same names a second time
+                $query = 'firstName='.rawurlencode($first).'&lastName='.rawurlencode($last);
+                $this->assertSame($expected, $admin->get("$kind/suggest-username?$query")->json('username'));
+                $created = $admin->post($kind, ['email' => "$kind$i@test.local", 'firstName' => $first, 'lastName' => $last])->assertSuccessful()->json('account');
+                $this->assertSame($expected, $created['username']);
+            }
+        }
+        foreach (['mohamed.hedi.marzouk', 'marzouk', 'ben afia.hedi', 'ben-afia.hedi', 'ben_afia.hedi', '.hedi', 'marzouk.', 'marzouk..hedi', 'benafïa.hedi'] as $invalid) {
+            $admin->post('members', ['email' => 'invalid@test.local', 'username' => $invalid])->assertStatus(400);
+        }
+        // A correction typed by the team is kept, in lower case.
+        $account = $admin->post('members', ['email' => 'corrected@test.local', 'firstName' => 'Hedi', 'lastName' => 'Marzouk', 'username' => 'Marzouki.Hedi'])->assertSuccessful()->json('account');
+        $this->assertSame('marzouki.hedi', $account['username']);
+        // An account older than the rule can still be edited, but only renamed to the new format.
+        DB::table('UserAccounts')->where('Id', $account['id'])->update(['Username' => 'mohamed.hedi.marzouk']);
+        $profile = ['email' => 'corrected@test.local', 'firstName' => 'Hedi', 'lastName' => 'Marzouk', 'phone' => '20000000', 'isActive' => true];
+        $admin->put("members/{$account['id']}", $profile + ['username' => 'mohamed.hedi.marzouk'])->assertSuccessful();
+        $admin->put("members/{$account['id']}", $profile + ['username' => 'hedi.marzouk.2'])->assertStatus(400);
+        $admin->put("members/{$account['id']}", $profile + ['username' => 'marzouk.hedi'])->assertSuccessful();
     }
 
     public function test_password_hashes_created_by_the_former_dotnet_api_stay_valid(): void

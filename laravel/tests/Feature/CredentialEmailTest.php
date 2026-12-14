@@ -21,7 +21,7 @@ class CredentialEmailTest extends TestCase
                 'mail.from.address' => 'club@test.local', 'gym.public_url' => 'http://localhost:5190']);
             Mail::purge('smtp');
             $admin = $this->admin();
-            $created = $admin->post('members', ['email' => 'recipient@test.local', 'firstName' => 'Hédi', 'username' => 'recipient'])->assertSuccessful()->json();
+            $created = $admin->post('members', ['email' => 'recipient@test.local', 'firstName' => 'Hédi', 'username' => 'gym.recipient'])->assertSuccessful()->json();
             [$id, $temporary] = [$created['account']['id'], $created['temporaryPassword']];
 
             $sent = $admin->post("members/$id/send-credentials", ['temporaryPassword' => $temporary])->assertOk();
@@ -31,6 +31,14 @@ class CredentialEmailTest extends TestCase
             $this->assertStringContainsString('Subject:', $message);
             $this->assertStringContainsString($temporary, $message);
             $this->assertStringContainsString('http://localhost:5190/connexion', $message);
+            // A branded HTML version and its plain text alternative carry the same access details.
+            $this->assertStringContainsString('multipart/alternative', $message);
+            $this->assertStringContainsString('text/plain', $message);
+            $this->assertStringContainsString('text/html', $message);
+            $this->assertStringContainsString('http://localhost:5190/brand/gym-park-logo-dark.png', $message);
+            $this->assertStringContainsString('Se connecter à Gym Park', $message);
+            $this->assertStringContainsString('(heure de Tunis)', $message);
+            $this->assertSame(2, substr_count($message, $temporary));
 
             touch("$directory/reject");
             Mail::purge('smtp');
@@ -68,7 +76,7 @@ class CredentialEmailTest extends TestCase
                 'mail.from.address' => 'no-reply@test.local', 'gym.public_url' => 'https://app.test.local']);
             Mail::purge('smtp');
             $admin = $this->admin();
-            $created = $admin->post('members', ['email' => 'tls@test.local', 'username' => 'tls'])->assertSuccessful()->json();
+            $created = $admin->post('members', ['email' => 'tls@test.local', 'username' => 'gym.tls'])->assertSuccessful()->json();
             $admin->post("members/{$created['account']['id']}/send-credentials", ['temporaryPassword' => $created['temporaryPassword']])->assertOk();
             $this->assertStringContainsString('https://app.test.local/connexion', quoted_printable_decode(file_get_contents("$directory/message")));
         } finally {

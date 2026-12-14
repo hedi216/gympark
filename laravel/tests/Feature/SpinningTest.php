@@ -57,7 +57,7 @@ class SpinningTest extends TestCase
     /** Sessions expire after one hour: sign in again after moving the clock. */
     private function again(string $username): ApiClient
     {
-        return $this->login($username, self::CHANGED);
+        return $this->login(str_contains($username, '.') ? $username : "gym.$username", self::CHANGED);
     }
 
     public function test_layouts_permissions_and_identity_are_enforced(): void
