@@ -32,7 +32,7 @@ final class AuditPresenter
 
     /**
      * @param  Collection  $rows  one page of SpinAudits
-     * @return array<string, array> per audit id: actorName, actorEmail, actorRole, target, changes
+     * @return array<string, array> per audit id: actorName, actorRole, target, changes
      */
     public function present(Collection $rows): array
     {
@@ -43,7 +43,6 @@ final class AuditPresenter
 
             return [$row->Id => [
                 'actorName' => $actor === null ? '' : $this->name($actor),
-                'actorEmail' => $actor?->Email ?? '',
                 'actorRole' => self::ROLES[$actor?->Role] ?? '',
                 'target' => $this->target($row),
                 'changes' => $this->changes($row),
@@ -108,27 +107,42 @@ final class AuditPresenter
         return implode(' · ', array_filter($parts));
     }
 
-    /** @return string[] */
+    /**
+     * Only the values that changed, each with its old and new value.
+     *
+     * @return array<array{field: string, before: ?string, after: string}>
+     */
     private function changes(object $row): array
     {
         $details = (string) $row->Details;
-        if ($details === '') {
-            return [];
-        }
 
         return match ($row->Action) {
             'AccountUpdated' => $this->accountChanges($details),
-            'AccountCreated' => preg_match('/^Role: (\w+); Active: (True|False)$/', $details, $m)
-                ? ['Rôle : '.(self::ROLES[$m[1]] ?? $m[1]), 'Compte actif : '.$this->yesNo($m[2] === 'True')] : [$details],
-            'RoleChanged', 'Present', 'Absent', 'AttendanceCorrected' => [strtr($details, self::ROLES + self::STATUSES)],
-            'SanctionReset' => [str_replace('Previous sanction count:', 'Absences comptées avant la remise à zéro :', $details)],
-            'PolicyChanged' => $this->policy($details),
+            'RoleChanged' => $this->arrow('Rôle', $details, self::ROLES),
+            'Present', 'Absent', 'AttendanceCorrected' => $this->arrow('Présence', $details, self::STATUSES),
+            'AccountActivated' => [$this->line('Compte', 'Désactivé', 'Actif')],
+            'AccountDeactivated' => [$this->line('Compte', 'Actif', 'Désactivé')],
+            'SessionCancelled' => [$this->line('Séance', 'Programmée', 'Annulée')],
+            'SanctionReset' => preg_match('/(\d+)$/', $details, $m) ? [$this->line('Absences comptées', $m[1], '0')] : [],
+            'PolicyChanged' => $this->policy($row),
             'PublicPricingChanged' => $this->pricing($details),
-            'SessionCreated', 'SessionUpdated' => $this->schedule($details),
-            // Identifiers only: the target line already says which one.
-            'SessionCancelled', 'LayoutCreated', 'StaffReservationCreated' => [],
-            default => [$details],
+            'SessionUpdated' => $this->schedule($details),
+            // Creations, resets and e-mails change no earlier value: the object line says it all.
+            default => [],
         };
+    }
+
+    private function line(string $field, ?string $before, string $after): array
+    {
+        return ['field' => $field, 'before' => $before, 'after' => $after];
+    }
+
+    /** Stored as "old → new". */
+    private function arrow(string $field, string $details, array $labels): array
+    {
+        $values = explode(' → ', strtr($details, $labels));
+
+        return count($values) === 2 ? [$this->line($field, $values[0], $values[1])] : [];
     }
 
     private function yesNo(mixed $value): string
@@ -141,12 +155,11 @@ final class AuditPresenter
         return trim((string) $value) === '' ? '(vide)' : trim((string) $value);
     }
 
-    /** @return string[] */
     private function accountChanges(string $details): array
     {
         $data = json_decode($details, true);
         if (! isset($data['before'], $data['after'])) {
-            return [$details];
+            return [];
         }
         ['before' => $before, 'after' => $after] = $data;
         $lines = [];
@@ -155,48 +168,60 @@ final class AuditPresenter
             $new = trim((string) ($after[$key] ?? ''));
             // A username that was not sent stays as it was.
             if (array_key_exists($key, $after) && $old !== $new && ! ($key === 'Username' && $new === '')) {
-                $lines[] = "$label : {$this->shown($old)} → {$this->shown($new)}";
+                $lines[] = $this->line($label, $this->shown($old), $this->shown($new));
             }
         }
         if (isset($after['IsActive']) && (bool) ($before['IsActive'] ?? false) !== (bool) $after['IsActive']) {
-            $lines[] = 'Compte actif : '.$this->yesNo($before['IsActive'] ?? false).' → '.$this->yesNo($after['IsActive']);
+            $lines[] = $this->line('Compte actif', $this->yesNo($before['IsActive'] ?? false), $this->yesNo($after['IsActive']));
         }
         $role = $before['Role'] ?? null;
         if ($role !== null && $role !== 'MEMBER' && isset($after['IsAdmin']) && ($role === 'ADMIN') !== (bool) $after['IsAdmin']) {
-            $lines[] = 'Rôle : '.self::ROLES[$role].' → '.self::ROLES[$after['IsAdmin'] ? 'ADMIN' : 'EMPLOYEE'];
+            $lines[] = $this->line('Rôle', self::ROLES[$role], self::ROLES[$after['IsAdmin'] ? 'ADMIN' : 'EMPLOYEE']);
         }
 
-        return $lines ?: ['Enregistré sans modification.'];
+        return $lines;
     }
 
-    /** @return string[] */
-    private function policy(string $details): array
+    private function policy(object $row): array
     {
-        $data = json_decode($details, true);
-        if (! isset($data['CancellationEnabled'], $data['SanctionsEnabled'])) {
-            return [$details];
+        $data = json_decode((string) $row->Details, true);
+        $after = $data['after'] ?? $data;
+        $before = $data['before'] ?? null;
+        if ($before === null) {
+            // Older entries only kept the new rules: the previous entry says what they replaced.
+            $previous = Sql::table('SpinAudits')->where('Action', 'PolicyChanged')->where('CreatedAt', '<', $row->CreatedAt)
+                ->orderByDesc('CreatedAt')->value('Details');
+            $stored = json_decode((string) $previous, true);
+            $before = $stored['after'] ?? $stored;
+        }
+        $fields = [
+            'CancellationEnabled' => ['Annulation par les adhérents', fn ($v) => $this->yesNo($v)],
+            'CancellationDeadlineHours' => ['Délai d’annulation', fn ($v) => "$v h"],
+            'SanctionsEnabled' => ['Sanctions', fn ($v) => $this->yesNo($v)],
+            'SanctionThreshold' => ['Absences avant blocage', fn ($v) => (string) $v],
+        ];
+        $lines = [];
+        foreach ($fields as $key => [$label, $show]) {
+            $old = isset($before[$key]) ? $show($before[$key]) : null;
+            if (isset($after[$key]) && $old !== $show($after[$key])) {
+                $lines[] = $this->line($label, $old, $show($after[$key]));
+            }
         }
 
-        return [
-            'Annulation par les adhérents : '.$this->yesNo($data['CancellationEnabled']),
-            "Délai d’annulation : {$data['CancellationDeadlineHours']} h avant la séance",
-            'Sanctions : '.$this->yesNo($data['SanctionsEnabled']),
-            "Absences avant blocage : {$data['SanctionThreshold']}",
-        ];
+        return $lines;
     }
 
-    /** @return string[] */
     private function pricing(string $details): array
     {
         $data = json_decode($details, true);
         if (! isset($data['before'], $data['after'])) {
-            return [$details];
+            return [];
         }
         ['before' => $before, 'after' => $after] = $data;
         $lines = [];
         $change = function (string $label, string $old, string $new) use (&$lines) {
             if ($old !== $new) {
-                $lines[] = "$label : $old → $new";
+                $lines[] = $this->line($label, $old, $new);
             }
         };
         $amount = fn ($value) => rtrim(rtrim(number_format((float) $value, 3, ',', ' '), '0'), ',');
@@ -216,28 +241,21 @@ final class AuditPresenter
             $change("$label, prix promotionnel", $amount($old['promotionalPrice'] ?? 0).' DT', $amount($price['PromotionalPrice']).' DT');
         }
 
-        return $lines ?: ['Enregistré sans modification.'];
+        return $lines;
     }
 
-    /** "<session>; start–end → start–end" for a change, "<session>; start–end" for a creation. @return string[] */
+    /** "<session>; start–end → start–end" */
     private function schedule(string $details): array
     {
-        $times = explode('; ', $details, 2)[1] ?? '';
-        $ranges = array_filter(explode(' → ', $times));
         $read = [];
-        foreach ($ranges as $range) {
+        foreach (explode(' → ', explode('; ', $details, 2)[1] ?? '') as $range) {
             $instants = explode('–', $range);
             if (count($instants) !== 2 || strtotime($instants[0]) === false || strtotime($instants[1]) === false) {
-                return [$details];
+                return [];
             }
-            $end = Time::parse($instants[1])->setTimezone(Time::zone())->format('H:i');
-            $read[] = $this->date($instants[0]).' – '.$end;
+            $read[] = $this->date($instants[0]).' – '.Time::parse($instants[1])->setTimezone(Time::zone())->format('H:i');
         }
 
-        return match (count($read)) {
-            2 => ["Horaire : {$read[0]} → {$read[1]}"],
-            1 => ["Horaire : {$read[0]}"],
-            default => [],
-        };
+        return count($read) === 2 ? [$this->line('Horaire', $read[0], $read[1])] : [];
     }
 }
