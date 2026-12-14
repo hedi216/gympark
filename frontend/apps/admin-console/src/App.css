@@ -348,7 +348,7 @@
   overflow-x: auto;
   max-width: 100%;
   padding: 24px 0;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: contain;
 }
 .team-app .room-plan {
   width: max-content;
