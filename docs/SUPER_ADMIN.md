@@ -1,6 +1,6 @@
 # Super Admin : gestion financière et contrôle des services
 
-Module réservé au prestataire (Comeleon Studio). Il ajoute le rôle `SUPER_ADMIN`, au-dessus de `ADMIN` : tous les droits de l'administrateur, plus cinq écrans propres (tableau de bord, gestion des paiements, contrôle des services, notifications, historique et audit). L'administrateur Gym Park ne voit que des bannières ; il ne peut ni modifier, ni désactiver, ni changer le mot de passe du Super Admin, ni se donner ce rôle (le compte est invisible dans ses listes et renvoie 404).
+Module réservé au prestataire (Comeleon Studio). Il ajoute le rôle `SUPER_ADMIN`, au-dessus de `ADMIN` : tous les droits de l'administrateur, plus cinq écrans propres (tableau de bord, gestion des paiements, contrôle des services, notifications, historique et audit). L'administrateur Gym Park dispose de bannières de rappel et d'une rubrique **Paiements en lecture seule** (paiements à venir et effectués, montant total payé et restant) ; il ne peut ni créer, ni modifier, ni marquer un paiement, ni configurer rappels, destinataires ou suspensions, ni modifier, ni désactiver, ni changer le mot de passe du Super Admin, ni se donner ce rôle (le compte est invisible dans ses listes et renvoie 404).
 
 ## 1. Créer le premier Super Admin en production
 
@@ -38,6 +38,10 @@ Test manuel : lancer la même commande sans redirection ; elle affiche un résum
 - Un service est suspendu tant qu'**au moins une cause** subsiste : échéance impayée dont la date de suspension est atteinte (et le service coché), ou suspension manuelle. Un paiement ne lève donc que la cause qui lui correspond.
 - Aucun compte, abonnement, mot de passe ni donnée n'est supprimé ou modifié. Le Super Admin garde son accès.
 
+### Cache et nginx de l'hébergement
+
+Ooredoo place un nginx devant Apache (`Server: nginx` sur www et app). Les règles de suspension sont lues par Apache à chaque requête ; la page 503 est envoyée avec `Cache-Control: no-store` et la page d'accueil avec `no-cache`, de sorte que ni un navigateur ni nginx ne conservent l'état « suspendu » ou « en ligne » après un changement. Les fichiers statiques de `/assets/` (immuables) peuvent rester servis par nginx : ils ne contiennent aucune donnée. Ce comportement de nginx n'est pas pilotable depuis l'application : après le déploiement, vérifier une fois avec le client (et son accord, car cela coupe réellement le site une minute) : suspendre manuellement le site, `curl -I https://www.gympark.tn/` doit répondre 503, puis lever la suspension et revérifier 200.
+
 ## 4. Procédure de récupération
 
 1. Se connecter en Super Admin, écran « Contrôle des services », lever la suspension manuelle, et/ou « Marquer comme payé et réactiver » sur l'échéance.
@@ -51,7 +55,7 @@ La sauvegarde quotidienne de la section 5 de `DEPLOIEMENT_CPANEL.md` doit être 
 ## 6. Limites (Ooredoo)
 
 - La suspension est logicielle. Elle ne remplace pas l'hébergement : si l'abonnement Ooredoo expire réellement, l'application ne peut ni l'empêcher ni le lever. Elle ne touche ni DNS, ni SSL, ni compte Ooredoo.
-- Il n'existe pas, dans l'application, de fonction d'export de données ; les données se récupèrent par les sauvegardes de base.
+- Il n'existe pas, dans l'application, de fonction d'export de données. Le client reste propriétaire de son compte cPanel et garde en toute circonstance ses moyens de récupération, que la suspension ne touche pas : sauvegarde quotidienne `~/backups/gympark-N.sql.gz`, sauvegardes avant chaque déploiement, export phpMyAdmin et « Sauvegarde » cPanel, Gestionnaire de fichiers (APK, `360view`, `.env`). Rien dans ce module ne supprime ni ne verrouille ces accès.
 - Les e-mails passent par la configuration SMTP No-Reply existante. L'envoi est synchrone : un échec n'annule jamais un paiement, il est réessayé (15 min, 1 h, 4 h, 12 h, 5 essais) et visible dans l'historique.
 - Une échéance archivée n'est pas supprimée, mais il n'y a pas d'écran pour la restaurer.
 
