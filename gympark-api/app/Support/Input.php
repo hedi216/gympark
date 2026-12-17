@@ -128,6 +128,20 @@ final class Input
         return (float) $value;
     }
 
+    /** Positive TND amount with at most three decimals, as a "123.456" string. */
+    public function money(string $name): string
+    {
+        $value = $this->has($name) ? $this->raw($name) : null;
+        $amount = \App\Support\Money::parse($value);
+        if ($amount === null) {
+            $this->error($name, 'Le montant doit être strictement positif, avec au plus trois décimales.');
+
+            return '0.000';
+        }
+
+        return $amount;
+    }
+
     public function bool(string $name, bool $default = false): bool
     {
         $value = $this->has($name) ? $this->raw($name) : $default;

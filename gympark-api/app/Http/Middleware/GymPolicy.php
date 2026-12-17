@@ -7,7 +7,11 @@ use Illuminate\Http\Request;
 
 class GymPolicy
 {
-    private const ROLES = ['admin' => ['ADMIN'], 'staff' => ['ADMIN', 'EMPLOYEE'], 'member' => ['MEMBER']];
+    /** The Super Admin holds every Gym Park administrator right; "super" and "owner" are the two exclusive policies. */
+    private const ROLES = [
+        'admin' => ['ADMIN', 'SUPER_ADMIN'], 'staff' => ['ADMIN', 'EMPLOYEE', 'SUPER_ADMIN'], 'member' => ['MEMBER'],
+        'super' => ['SUPER_ADMIN'], 'owner' => ['ADMIN'],
+    ];
 
     public function handle(Request $request, Closure $next, string $policy = 'auth')
     {

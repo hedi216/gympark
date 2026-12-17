@@ -11,6 +11,12 @@ final class Password
 {
     private const ITERATIONS = 210000;
 
+    /** Work factor of new hashes (diagnostics only; never lowered for speed). */
+    public static function iterations(): int
+    {
+        return self::ITERATIONS;
+    }
+
     private const PRF = [0 => 'sha1', 1 => 'sha256', 2 => 'sha512'];
 
     public static function hash(string $password): string

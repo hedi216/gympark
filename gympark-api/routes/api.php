@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountsController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CoursesController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\OperationsController;
@@ -25,6 +26,7 @@ foreach (['membershipplans', 'MembershipPlans'] as $path) {
 }
 Route::get('gymprofile', [PublicController::class, 'gymProfile']);
 Route::get('public/pricing', [PricingController::class, 'public']);
+Route::get('public/service-status', [BillingController::class, 'status']);
 
 Route::prefix('auth')->controller(AuthController::class)->group(function () {
     Route::post('login', 'login')->middleware('gym.throttle');
@@ -37,7 +39,7 @@ foreach (['members' => ['MEMBER', 'staff'], 'employees' => ['EMPLOYEE', 'admin']
     Route::prefix($prefix)->middleware("gym:$policy")->controller(AccountsController::class)->group(function () use ($role) {
         foreach ([
             Route::get('/', 'index'), Route::get('suggest-username', 'suggest'), Route::get('{id}', 'show'), Route::post('/', 'store'),
-            Route::put('{id}', 'update'), Route::post('{id}/send-credentials', 'sendCredentials'), Route::post('{id}/reset-password', 'resetPassword'),
+            Route::put('{id}', 'update'), Route::post('{id}/send-credentials', 'sendCredentials'), Route::post('{id}/change-password', 'changePassword'),
             Route::post('{id}/deactivate', 'deactivate'), Route::post('{id}/reactivate', 'reactivate'),
         ] as $route) {
             $route->defaults('role', $role);
@@ -126,4 +128,27 @@ Route::prefix('spinning')->middleware('gym:auth')->controller(SpinningController
         Route::put('policy', 'setPolicy');
         Route::get('audit', 'globalAudit');
     });
+});
+
+// Provider module: Super Admin only. The banners are the single exception: the Gym Park administrator reads them.
+Route::get('billing/payments', [BillingController::class, 'payments'])->middleware('gym:admin');
+Route::get('billing/banners', [BillingController::class, 'banners'])->middleware('gym:owner');
+Route::prefix('billing')->middleware('gym:super')->controller(BillingController::class)->group(function () {
+    Route::get('dashboard', 'dashboard');
+    Route::get('dues', 'dues');
+    Route::post('dues', 'storeDue');
+    Route::get('dues/{id}', 'due');
+    Route::put('dues/{id}', 'updateDue');
+    Route::post('dues/{id}/archive', 'archiveDue');
+    Route::post('dues/{id}/pay', 'payDue');
+    Route::post('dues/{id}/unpay', 'unpayDue');
+    Route::get('services', 'services');
+    Route::post('services/{service}/suspend', 'suspendService');
+    Route::post('services/{service}/resume', 'resumeService');
+    Route::get('recipients', 'recipients');
+    Route::post('recipients', 'addRecipient');
+    Route::put('recipients/{id}', 'updateRecipient');
+    Route::delete('recipients/{id}', 'deleteRecipient');
+    Route::get('notifications', 'notifications');
+    Route::get('audit', 'audit');
 });

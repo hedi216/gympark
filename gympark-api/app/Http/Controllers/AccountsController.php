@@ -71,9 +71,13 @@ class AccountsController extends Controller
         return response()->json($delivery->send($id, $this->role($request), $password, $this->account($request)->Id));
     }
 
-    public function resetPassword(Request $request, string $id)
+    public function changePassword(Request $request, string $id)
     {
-        return response()->json($this->accounts->reset($id, $this->role($request), $this->account($request)->Id));
+        $input = Input::json($request);
+        $password = $input->string('NewPassword', required: true, max: 128);
+        $input->check();
+
+        return response()->json($this->accounts->changePassword($id, $this->role($request), $password, $this->account($request)->Id));
     }
 
     public function deactivate(Request $request, string $id)

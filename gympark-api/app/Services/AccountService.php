@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\DB as Sql;
 
 class AccountService
 {
+    /** The provider's role. Never created, edited, listed or reset through the employee and member APIs below. */
+    public const SUPER_ADMIN = 'SUPER_ADMIN';
+
     public const ADMIN = 'ADMIN';
 
     public const EMPLOYEE = 'EMPLOYEE';
@@ -68,7 +71,7 @@ class AccountService
         $page = max($page, 1);
         $pageSize = min(max($pageSize, 1), 100);
         $query = AuthService::accounts();
-        $role === self::EMPLOYEE ? $query->where('a.Role', '!=', self::MEMBER) : $query->where('a.Role', $role);
+        $role === self::EMPLOYEE ? $query->whereIn('a.Role', [self::EMPLOYEE, self::ADMIN]) : $query->where('a.Role', $role);
         if ($active !== null) {
             $query->where('a.IsActive', $active);
         }
@@ -239,17 +242,22 @@ class AccountService
         });
     }
 
-    public function reset(string $id, string $role, string $actor): array
+    /** The administrator chooses the new password: it replaces the old one at once, with no forced change afterwards. */
+    public function changePassword(string $id, string $role, string $password, string $actor): array
     {
-        return Db::transaction(function () use ($id, $role, $actor) {
+        Password::validate($password);
+
+        return Db::transaction(function () use ($id, $role, $password, $actor) {
             Db::lock('accounts');
             $a = $this->find($id, $role);
-            $temporary = Password::temporary();
-            Sql::table('UserAccounts')->where('Id', $id)->update(
-                ['SessionVersion' => $a->SessionVersion + 1, 'UpdatedAt' => Time::stamp(), 'UpdatedByUserId' => $actor] + $this->temporaryPasswordColumns($temporary));
-            $this->audit('PasswordReset', $a, $actor);
+            Sql::table('UserAccounts')->where('Id', $id)->update([
+                'PasswordHash' => Password::hash($password), 'MustChangePassword' => false, 'TemporaryPasswordExpiresAt' => null,
+                'LockedUntil' => null, 'FailedLoginAttempts' => 0,
+                'SessionVersion' => $a->SessionVersion + 1, 'UpdatedAt' => Time::stamp(), 'UpdatedByUserId' => $actor,
+            ]);
+            $this->audit('PasswordChanged', $a, $actor);
 
-            return ['account' => self::dto(AuthService::accounts()->where('a.Id', $id)->first()), 'temporaryPassword' => $temporary];
+            return self::dto(AuthService::accounts()->where('a.Id', $id)->first());
         });
     }
 }
