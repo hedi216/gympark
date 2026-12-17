@@ -7,6 +7,7 @@ const actions: Record<string, string> = {
   AccountDeactivated: "Compte désactivé",
   RoleChanged: "Rôle modifié",
   PasswordReset: "Mot de passe réinitialisé",
+  PasswordChanged: "Mot de passe changé",
   CredentialsEmailAccepted: "E-mail accepté par SMTP",
   LayoutCreated: "Plan enregistré",
   SessionCreated: "Séance créée",

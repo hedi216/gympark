@@ -29,8 +29,9 @@ export function AccountsPage({ kind }: { kind: Kind }) {
     [secret, setSecret] = useState<ProvisionedAccount | null>(null),
     [confirm, setConfirm] = useState<{
       account: Account;
-      action: "reset" | "status" | "sanction";
-    } | null>(null);
+      action: "status" | "sanction";
+    } | null>(null),
+    [password, setPassword] = useState<Account | null>(null);
   const query = new URLSearchParams({
     search,
     page: String(page),
@@ -46,9 +47,7 @@ export function AccountsPage({ kind }: { kind: Kind }) {
     if (!confirm) return;
     await action.run(async () => {
       const a = confirm.account;
-      if (confirm.action === "reset")
-        setSecret(await api.accounts(kind).reset(a.id));
-      else if (confirm.action === "sanction")
+      if (confirm.action === "sanction")
         await request(`/spinning/members/${a.memberId}/reset-sanction`, "POST");
       else await api.accounts(kind).setActive(a.id, !a.isActive);
       setConfirm(null);
@@ -126,9 +125,9 @@ export function AccountsPage({ kind }: { kind: Kind }) {
               </button>
               <button
                 className="action-button secondary"
-                onClick={() => setConfirm({ account: a, action: "reset" })}
+                onClick={() => setPassword(a)}
               >
-                Réinitialiser le mot de passe
+                Changer le mot de passe
               </button>
               <button
                 className="action-button secondary"
@@ -207,10 +206,10 @@ export function AccountsPage({ kind }: { kind: Kind }) {
               className="action-button secondary"
               onClick={() => {
                 setDetail(null);
-                setConfirm({ account: detail, action: "reset" });
+                setPassword(detail);
               }}
             >
-              Réinitialiser le mot de passe
+              Changer le mot de passe
             </button>
             <button
               className="action-button secondary"
@@ -233,16 +232,25 @@ export function AccountsPage({ kind }: { kind: Kind }) {
           )}
         </Modal>
       )}
+      {password && (
+        <PasswordForm
+          kind={kind}
+          account={password}
+          onClose={() => setPassword(null)}
+          onSaved={async () => {
+            setPassword(null);
+            await resource.refresh();
+          }}
+        />
+      )}
       {confirm && (
         <Modal
           title={
-            confirm.action === "reset"
-              ? "Réinitialiser le mot de passe ?"
-              : confirm.action === "sanction"
-                ? "Réinitialiser la sanction ?"
-                : confirm.account.isActive
-                  ? "Désactiver ce compte ?"
-                  : "Réactiver ce compte ?"
+            confirm.action === "sanction"
+              ? "Réinitialiser la sanction ?"
+              : confirm.account.isActive
+                ? "Désactiver ce compte ?"
+                : "Réactiver ce compte ?"
           }
           onClose={() => !action.busy && setConfirm(null)}
         >
@@ -387,6 +395,74 @@ function AccountForm({
         <ActionFeedback action={action} />
         <button className="action-button" disabled={action.busy}>
           {account === "new" ? "Créer le compte" : "Enregistrer"}
+        </button>
+      </form>
+    </Modal>
+  );
+}
+function PasswordForm({
+  kind,
+  account,
+  onClose,
+  onSaved,
+}: {
+  kind: Kind;
+  account: Account;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [value, setValue] = useState(""),
+    [confirm, setConfirm] = useState("");
+  const action = useAction();
+  return (
+    <Modal
+      title="Changer le mot de passe"
+      onClose={() => !action.busy && onClose()}
+    >
+      <p>{account.username}</p>
+      <form
+        className="form-grid"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void action.run(async () => {
+            if (value !== confirm)
+              throw new Error("Les mots de passe ne correspondent pas.");
+            await api.accounts(kind).changePassword(account.id, value);
+            await onSaved();
+          });
+        }}
+      >
+        <label>
+          Nouveau mot de passe
+          <input
+            required
+            type="password"
+            autoComplete="new-password"
+            minLength={12}
+            maxLength={128}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </label>
+        <label>
+          Confirmer le mot de passe
+          <input
+            required
+            type="password"
+            autoComplete="new-password"
+            maxLength={128}
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        </label>
+        <p className="notice">
+          12 caractères minimum, avec majuscule, minuscule, chiffre et symbole.
+          Les sessions ouvertes de ce compte seront fermées ; il pourra se
+          connecter tout de suite avec ce mot de passe.
+        </p>
+        <ActionFeedback action={action} />
+        <button className="action-button" disabled={action.busy}>
+          Changer le mot de passe
         </button>
       </form>
     </Modal>

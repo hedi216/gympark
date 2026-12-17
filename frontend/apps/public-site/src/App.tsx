@@ -13,7 +13,9 @@ import { Home } from "./pages/Home";
 import { ComingSoon } from "./pages/ComingSoon";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
-import { APP_URL, PUBLIC_URL } from "@gym-platform/api-client";
+import { APP_URL, PUBLIC_URL, useAuth } from "@gym-platform/api-client";
+import { ServiceUnavailable } from "./components/ServiceUnavailable";
+import { NEUTRAL_MESSAGE, useServiceSuspension } from "./lib/serviceSuspension";
 
 /** The session cookie and the API's accepted origin belong to the application host only. */
 function ToApplicationHost() {
@@ -80,6 +82,8 @@ function App() {
     ["/connexion", "/changer-mot-de-passe", "/mot-de-passe-oublie"].includes(
       pathname,
     );
+  const suspension = useServiceSuspension(isAppArea);
+  const { user } = useAuth();
   // In-app navigation never reaches the server's redirect from the public host.
   const { origin } = window.location;
   if (
@@ -99,9 +103,18 @@ function App() {
   )
     return <Navigate to="/connexion" replace />;
 
+  // Suspended application: a neutral page for everyone, except the sign-in page and the Super Admin's session.
+  const suspended = isAppArea && suspension.suspended && user?.role !== "SUPER_ADMIN";
+  if (suspended && pathname !== "/connexion")
+    return <ServiceUnavailable message={suspension.message} />;
   const Content = pathname.startsWith("/equipe") ? "div" : "main";
   return (
     <>
+      {suspended && (
+        <p className="service-notice" role="status">
+          {NEUTRAL_MESSAGE}
+        </p>
+      )}
       <ScrollToTop />
       {!isAppArea && <Header />}
       <Content id="main">

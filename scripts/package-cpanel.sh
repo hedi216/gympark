@@ -64,6 +64,8 @@ build() { # target mode
 }
 (cd "$root/frontend/apps/public-site" && npx tsc -b)
 GYMPARK_APK_FILE= build www combined
+# Neutral notice served (503) while the site vitrine is suspended; it never states a reason.
+cp "$root/deploy/cpanel/service-unavailable.html" "$out/www/service-unavailable.html"
 GYMPARK_APK_FILE="$apk" build app app
 
 # Server-side installer, run by cPanel's Git deployment or by hand.

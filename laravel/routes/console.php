@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\BillingScheduler;
 use App\Services\BootstrapService;
 use App\Services\CourseService;
 use Illuminate\Support\Facades\Artisan;
@@ -59,3 +60,26 @@ Artisan::command('gym:check', function () {
 
     return $failures === 0 ? 0 : 1;
 })->purpose('Check PHP, secrets, folders, database and mail server of this installation');
+
+// Provider module: reminders, suspensions, renewals and retries. The permanent Cron job (see docs/SUPER_ADMIN.md).
+Artisan::command('gym:billing-run', function (BillingScheduler $scheduler) {
+    $summary = $scheduler->run();
+    $this->line(json_encode($summary, JSON_UNESCAPED_UNICODE));
+})->purpose('Evaluate dues, queue and send reminders, apply due suspensions, renew yearly dues');
+
+// Creates the provider account, or with --reset re-arms its password. Reads the password from the environment
+// (GYMPARK_SUPER_ADMIN_TEMP_PASSWORD) or, in a terminal, from a hidden prompt: it is never an argument and never printed.
+Artisan::command('gym:super-admin {email : Dedicated e-mail address of the Super Admin} {--reset : Set a new temporary password for the existing Super Admin}', function (BootstrapService $bootstrap) {
+    $password = (string) config('gym.super_admin_password');
+    if ($password === '') {
+        $password = (string) $this->secret('Temporary password (12+ characters, upper, lower, digit, symbol)');
+    }
+    try {
+        $result = $bootstrap->superAdministrator((string) $this->argument('email'), $password, (bool) $this->option('reset'));
+    } catch (RuntimeException|\App\Support\ApiException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+    $this->info($result === 'created' ? 'Super Admin created. The password must be changed at the first sign-in.' : 'Password re-armed. It must be changed at the next sign-in.');
+})->purpose('Create or recover the provider (Super Admin) account');

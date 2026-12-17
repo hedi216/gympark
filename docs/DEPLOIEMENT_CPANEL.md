@@ -93,6 +93,12 @@ Tâche permanente, qui planifie les cours récurrents toutes les six heures :
 0 */6 * * * /opt/alt/php83/usr/bin/php /home/gymparkt/gympark-api/artisan gym:extend-schedule > /dev/null 2>&1
 ```
 
+Tâche permanente du module Super Admin (rappels, suspensions, renouvellements ; voir `SUPER_ADMIN.md`) :
+
+```bash
+*/15 * * * * /opt/alt/php83/usr/bin/php /home/gymparkt/gympark-api/artisan gym:billing-run > /dev/null 2>&1
+```
+
 Sauvegarde quotidienne de la base (sept jours conservés). Créez d'abord `/home/gymparkt/.my.cnf`, permissions 600, contenant `[client]`, `user=gymparkt_app` et `password="..."` :
 
 ```bash

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB as Sql;
  */
 final class AuditPresenter
 {
-    private const ROLES = ['ADMIN' => 'Administrateur', 'EMPLOYEE' => 'Employé', 'MEMBER' => 'Adhérent'];
+    private const ROLES = ['SUPER_ADMIN' => 'Prestataire (Comeleon Studio)', 'ADMIN' => 'Administrateur', 'EMPLOYEE' => 'Employé', 'MEMBER' => 'Adhérent'];
 
     private const STATUSES = ['Confirmed' => 'Confirmée', 'Cancelled' => 'Annulée', 'Present' => 'Présent', 'Absent' => 'Absent'];
 

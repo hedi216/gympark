@@ -47,6 +47,7 @@ class BootstrapService
             if (! Sql::table('UserAccounts')->where('Role', AccountService::ADMIN)->exists()) {
                 $this->createAdministrator();
             }
+            $this->createSuperAdministratorIfRequested();
 
             return $members->count() + $staff->count();
         });
@@ -73,5 +74,63 @@ class BootstrapService
         Password::validate($password);
         $result = $this->accounts->create(['email' => $email, 'firstName' => null, 'lastName' => null, 'phone' => null, 'username' => null, 'isActive' => true, 'isAdmin' => false], AccountService::ADMIN, null);
         Sql::table('UserAccounts')->where('Id', $result['account']['id'])->update(['PasswordHash' => Password::hash($password)]);
+    }
+
+    /** Part of gym:install: only when both settings are present and no Super Admin exists yet. */
+    private function createSuperAdministratorIfRequested(): void
+    {
+        $email = (string) config('gym.super_admin_email');
+        $password = (string) config('gym.super_admin_password');
+        if ($email === '' && $password === '') {
+            return;
+        }
+        if (Sql::table('UserAccounts')->where('Role', AccountService::SUPER_ADMIN)->exists()) {
+            return;
+        }
+        $this->superAdministrator($email, $password, false);
+    }
+
+    /**
+     * Creates the provider account (forced password change at first sign-in) or, with $reset, re-arms its password.
+     * Server-side only: no HTTP route reaches this, and no administrator can do it.
+     *
+     * @return string 'created' | 'reset'
+     */
+    public function superAdministrator(string $email, string $password, bool $reset): string
+    {
+        $email = Str::trim($email);
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
+            throw new RuntimeException('Provide GYMPARK_SUPER_ADMIN_EMAIL and GYMPARK_SUPER_ADMIN_TEMP_PASSWORD. Credentials are never logged.');
+        }
+        Password::validate($password);
+        $normalized = Str::normalizeEmail($email);
+
+        return Db::transaction(function () use ($email, $normalized, $password, $reset) {
+            Db::lock('bootstrap');
+            $existing = Sql::table('UserAccounts')->where('NormalizedEmail', $normalized)->first();
+            if ($reset) {
+                if ($existing === null || $existing->Role !== AccountService::SUPER_ADMIN) {
+                    throw new RuntimeException('No Super Admin account has this e-mail address.');
+                }
+                Sql::table('UserAccounts')->where('Id', $existing->Id)->update([
+                    'PasswordHash' => Password::hash($password), 'MustChangePassword' => true, 'TemporaryPasswordExpiresAt' => null,
+                    'SessionVersion' => $existing->SessionVersion + 1, 'FailedLoginAttempts' => 0, 'LockedUntil' => null, 'IsActive' => true,
+                ]);
+                BillingAudit::write(null, 'SuperAdminPasswordReset', 'Account', $existing->Id, ['email' => $email]);
+
+                return 'reset';
+            }
+            if ($existing !== null) {
+                throw new RuntimeException('This e-mail address already belongs to another account. Use a dedicated address for the Super Admin.');
+            }
+            $account = Db::insert('UserAccounts', [
+                'Email' => $email, 'NormalizedEmail' => $normalized, 'Role' => AccountService::SUPER_ADMIN, 'PasswordHash' => Password::hash($password),
+                'MustChangePassword' => true, 'IsActive' => true, 'SessionVersion' => 0, 'FailedLoginAttempts' => 0, 'SearchText' => '',
+                'Username' => $this->accounts->suggest('studio', 'comeleon'), 'Phone' => '',
+            ]);
+            BillingAudit::write(null, 'SuperAdminCreated', 'Account', $account->Id, ['email' => $email]);
+
+            return 'created';
+        });
     }
 }

@@ -27,18 +27,21 @@ class AccountsAndSecurityTest extends TestCase
         foreach (['Hédi', 'ben', 'benali.hedi', '20123456', 'benali.hedi@test.local'] as $search) {
             $this->assertSame(1, $staff->get('members?search='.rawurlencode($search))->json('total'), $search);
         }
-        $member->post("members/$id/reset-password")->assertStatus(403);
-        $reset = $staff->post("members/$id/reset-password")->assertSuccessful()->json('temporaryPassword');
+        $reset = 'GymPark-SetByStaff-2026!';
+        $member->post("members/$id/change-password", ['newPassword' => $reset])->assertStatus(403);
+        $staff->post("members/$id/change-password", ['newPassword' => 'faible'])->assertStatus(400);
+        $staff->post("members/$id/change-password", ['newPassword' => $reset])->assertSuccessful();
         $member->get('auth/me')->assertStatus(401);
-        $restricted = $this->login('benali.hedi', $reset, false);
-        $restricted->get('spinning/me')->assertStatus(403);
-        $staff->post("members/$id/send-credentials", ['temporaryPassword' => $reset])->assertStatus(503);
+        $changed = $this->login('benali.hedi', $reset, false);
+        $this->assertFalse($changed->get('auth/me')->assertOk()->json('mustChangePassword'));
+        $staff->post("members/$id/send-credentials", ['temporaryPassword' => $reset])->assertStatus(409);
         $staff->post("members/$id/deactivate")->assertSuccessful();
-        $restricted->get('auth/me')->assertStatus(401);
+        $changed->get('auth/me')->assertStatus(401);
         $staff->post("members/$id/reactivate")->assertSuccessful();
 
         $this->travelToInstant($this->now()->addHours(73));
-        $this->anonymous()->post('auth/login', ['email' => 'benali.hedi', 'password' => $reset])->assertStatus(401);
+        // A password chosen by the administrator is permanent: it does not expire like a temporary one.
+        $this->anonymous()->post('auth/login', ['email' => 'benali.hedi', 'password' => $reset])->assertOk();
 
         // Sessions are one hour long, so sign in again after the jump in time.
         $admin = $this->login(self::ADMIN, self::CHANGED);
@@ -54,7 +57,7 @@ class AccountsAndSecurityTest extends TestCase
         $audit = $admin->get('spinning/audit')->assertOk();
         $this->assertStringNotContainsString($reset, $audit->getContent());
         $this->assertStringNotContainsString($temporary, $audit->getContent());
-        $this->assertContains('PasswordReset', array_column($audit->json('items'), 'action'));
+        $this->assertContains('PasswordChanged', array_column($audit->json('items'), 'action'));
     }
 
     public function test_usernames_are_lastname_dot_firstname_with_a_single_dot(): void

@@ -14,8 +14,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(null);
     } catch (e) {
       setUser(null);
+      // 401: signed out. 503 "suspended": the suspension page explains it, so no error banner.
       setError(
-        e instanceof ApiError && e.status === 401 ? null : errorMessage(e),
+        e instanceof ApiError && (e.status === 401 || e.code === "service_suspended")
+          ? null
+          : errorMessage(e),
       );
     } finally {
       setLoading(false);

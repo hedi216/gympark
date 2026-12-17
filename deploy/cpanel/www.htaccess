@@ -38,6 +38,17 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 RewriteCond %{HTTP_HOST} ^gympark\.tn$ [NC]
 RewriteRule ^ https://www.gympark.tn%{REQUEST_URI} [L,R=301]
 
+# Site vitrine suspended by the provider (Service B): the marker file below is written and removed by the
+# application (php artisan gym:billing-run, or the Super Admin screen). It is only a switch: no content, no data
+# is moved or deleted, and removing the file restores the site at once. The tour (360view) is covered too.
+# Kept reachable: certificate validation, the notice page itself, the API and the redirects to the application host.
+RewriteCond %{DOCUMENT_ROOT}/.service-suspended -f
+RewriteCond %{REQUEST_URI} !^/service-unavailable\.html$
+RewriteCond %{REQUEST_URI} !^/api(\.php|/|$)
+RewriteCond %{REQUEST_URI} !^/(connexion|changer-mot-de-passe|mot-de-passe-oublie|equipe|espace-membre|downloads/GymPark\.apk)(/|$)
+RewriteRule ^ - [R=503,L]
+ErrorDocument 503 /service-unavailable.html
+
 # The virtual tour is a static folder uploaded separately: never the application page.
 RewriteRule ^360view(/|$) - [L]
 

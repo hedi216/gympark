@@ -46,7 +46,7 @@ class CredentialEmailTest extends TestCase
             $audit = $admin->get('spinning/audit')->getContent();
             $this->assertStringNotContainsString($temporary, $audit);
             $this->assertStringContainsString('CredentialsEmailAccepted', $audit);
-            $admin->post("members/$id/reset-password")->assertSuccessful();
+            $admin->post("members/$id/change-password", ['newPassword' => 'GymPark-SetByAdmin-2026!'])->assertSuccessful();
             $admin->post("members/$id/send-credentials", ['temporaryPassword' => $temporary])->assertStatus(409);
         } finally {
             proc_terminate($stub);

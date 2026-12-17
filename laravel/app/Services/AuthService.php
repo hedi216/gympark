@@ -94,6 +94,11 @@ class AuthService
         if ($this->expired($account)) {
             throw new ApiException(401, 'Le mot de passe temporaire a expiré. Demandez une réinitialisation à l’accueil.');
         }
+        // Suspended application: valid credentials open no session, except the Super Admin's.
+        if ($account->Role !== 'SUPER_ADMIN' && ServiceGate::isSuspended('app')) {
+            $body = \App\Http\Middleware\GymSession::suspended($account->Role);
+            throw new ApiException(503, $body['title'], $body['code']);
+        }
         Sql::table('UserAccounts')->where('Id', $account->Id)
             ->update(['FailedLoginAttempts' => 0, 'LockedUntil' => null, 'LastLoginAt' => Time::stamp()]);
 
