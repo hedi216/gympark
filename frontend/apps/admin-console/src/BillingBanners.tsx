@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import type { BillingBanner } from "@gym-platform/api-client";
 import { useResource } from "./management";
@@ -14,8 +14,11 @@ export function BillingBanners() {
   const r = useResource<{ items: BillingBanner[] }>("/billing/banners");
   const { refresh } = r;
   const [open, setOpen] = useState(false);
-  // Fresh on every page change, so a payment recorded meanwhile removes its alert at once.
+  // Fresh on every page change (the first load is the hook's own), so a payment recorded meanwhile removes its alert at once.
+  const previousPath = useRef(pathname);
   useEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
     void refresh();
   }, [pathname, refresh]);
   const items = r.data?.items ?? [];

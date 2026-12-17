@@ -82,8 +82,9 @@ function App() {
     ["/connexion", "/changer-mot-de-passe", "/mot-de-passe-oublie"].includes(
       pathname,
     );
-  const suspension = useServiceSuspension(isAppArea);
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  // A signed-in session learns of a suspension from its own API answers (503): only visitors need the status call.
+  const suspension = useServiceSuspension(isAppArea && !loading && !user);
   // In-app navigation never reaches the server's redirect from the public host.
   const { origin } = window.location;
   if (

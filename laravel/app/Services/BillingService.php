@@ -285,17 +285,25 @@ class BillingService
         return $this->notifier->queueTransitions($this->gate->reconcile($actor));
     }
 
-    /** After the commit: the site flag file, then a best-effort delivery. A mail failure never undoes the operation. */
+    /**
+     * After the commit: the site flag file, then a best-effort delivery. A mail failure never undoes the operation.
+     * The messages are already stored (Pending): they are sent once the response has left, so the SMTP round trips
+     * (one per recipient) never delay the screen; whatever does not go out is retried by the Cron job.
+     */
     private function afterCommit(array $queued): void
     {
         ServiceGate::syncSiteFlag();
-        if ($queued !== []) {
+        if ($queued === []) {
+            return;
+        }
+        app()->terminating(function () use ($queued) {
+            ignore_user_abort(true);
             try {
                 $this->notifier->deliver($queued);
             } catch (\Throwable $e) {
                 report($e);
             }
-        }
+        });
     }
 
     // ---------------------------------------------------------------- services

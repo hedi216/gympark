@@ -99,6 +99,8 @@ Tâche permanente du module Super Admin (rappels, suspensions, renouvellements ;
 */15 * * * * /opt/alt/php83/usr/bin/php /home/gymparkt/gympark-api/artisan gym:billing-run > /dev/null 2>&1
 ```
 
+Diagnostic de performance, à lancer une seule fois si l'hébergement paraît lent : voir `PERFORMANCE.md` (commande `gym:perf`, en lecture seule).
+
 Sauvegarde quotidienne de la base (sept jours conservés). Créez d'abord `/home/gymparkt/.my.cnf`, permissions 600, contenant `[client]`, `user=gymparkt_app` et `password="..."` :
 
 ```bash
