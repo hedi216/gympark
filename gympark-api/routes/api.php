@@ -39,7 +39,7 @@ foreach (['members' => ['MEMBER', 'staff'], 'employees' => ['EMPLOYEE', 'admin']
     Route::prefix($prefix)->middleware("gym:$policy")->controller(AccountsController::class)->group(function () use ($role) {
         foreach ([
             Route::get('/', 'index'), Route::get('suggest-username', 'suggest'), Route::get('{id}', 'show'), Route::post('/', 'store'),
-            Route::put('{id}', 'update'), Route::post('{id}/send-credentials', 'sendCredentials'), Route::post('{id}/change-password', 'changePassword'),
+            Route::put('{id}', 'update'), Route::post('{id}/send-credentials', 'sendCredentials'), Route::post('{id}/reset-password', 'resetPassword'),
             Route::post('{id}/deactivate', 'deactivate'), Route::post('{id}/reactivate', 'reactivate'),
         ] as $route) {
             $route->defaults('role', $role);
