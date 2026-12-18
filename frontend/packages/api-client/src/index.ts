@@ -190,10 +190,8 @@ export const api = {
       request<ProvisionedAccount>(`/${kind}`, "POST", input),
     edit: (id: string, input: AccountInput) =>
       request<Account>(`/${kind}/${id}`, "PUT", input),
-    changePassword: (id: string, newPassword: string) =>
-      request<Account>(`/${kind}/${id}/change-password`, "POST", {
-        newPassword,
-      }),
+    reset: (id: string) =>
+      request<ProvisionedAccount>(`/${kind}/${id}/reset-password`, "POST"),
     setActive: (id: string, active: boolean) =>
       request<Account>(
         `/${kind}/${id}/${active ? "reactivate" : "deactivate"}`,

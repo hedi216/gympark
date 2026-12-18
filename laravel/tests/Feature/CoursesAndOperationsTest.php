@@ -25,7 +25,7 @@ class CoursesAndOperationsTest extends TestCase
         $admin->post('auth/change-password', ['currentPassword' => $this->bootstrapPassword, 'newPassword' => self::CHANGED, 'confirmPassword' => self::CHANGED])->assertSuccessful();
         $this->anonymous()->post('auth/login', ['email' => self::ADMIN, 'password' => $this->bootstrapPassword])->assertStatus(401);
         [$staff, $employee] = $this->createAccount($admin, 'employees', 'employee');
-        foreach (['employees', "employees/{$employee['id']}/change-password", "employees/{$employee['id']}/deactivate"] as $path) {
+        foreach (['employees', "employees/{$employee['id']}/reset-password", "employees/{$employee['id']}/deactivate"] as $path) {
             $staff->post($path, ['email' => 'denied@test.local'])->assertStatus(403);
         }
         $staff->get('employees')->assertStatus(403);
@@ -87,11 +87,10 @@ class CoursesAndOperationsTest extends TestCase
         $this->assertSame('Cancelled', $anonymous->get("class-sessions/$id")->json('status'));
         $staff->post("class-sessions/$id/reservations", ['memberId' => $memberId])->assertStatus(409);
 
-        $reset = 'GymPark-SetByStaff-2026!';
-        $staff->post("members/{$account['id']}/change-password", ['newPassword' => $reset])->assertSuccessful();
+        $reset = $staff->post("members/{$account['id']}/reset-password")->assertSuccessful()->json('temporaryPassword');
         $member->get('auth/me')->assertStatus(401);
         $restricted = $this->login('member@test.local', $reset, false);
-        $restricted->get('auth/me')->assertOk();
+        $restricted->get('me')->assertStatus(403);
         $staff->post("members/{$account['id']}/deactivate")->assertSuccessful();
         $restricted->get('auth/me')->assertStatus(401);
         $this->anonymous()->post('auth/login', ['email' => 'member@test.local', 'password' => $reset])->assertStatus(401);

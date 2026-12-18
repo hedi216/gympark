@@ -135,7 +135,7 @@ class BillingTest extends TestCase
         // Every administrator right, including the password management that was just delivered.
         $super->get('members')->assertOk();
         $super->get('employees')->assertOk();
-        $super->post("employees/{$employeeAccount['id']}/change-password", ['newPassword' => 'GymPark-SetBySuper-2026!'])->assertSuccessful();
+        $super->post("employees/{$employeeAccount['id']}/reset-password")->assertSuccessful();
         $super->get('spinning/audit')->assertOk();
 
         // The Gym Park administrator can neither see, edit, disable nor reset the Super Admin, nor create one.
@@ -143,12 +143,15 @@ class BillingTest extends TestCase
         $this->assertNotContains(self::PROVIDER, array_column($admin->get('employees')->json('items'), 'email'));
         $admin->get("employees/$superId")->assertStatus(404);
         $admin->put("employees/$superId", ['email' => 'x@test.local', 'username' => 'x.y', 'isActive' => true, 'isAdmin' => true])->assertStatus(404);
-        $admin->post("employees/$superId/change-password", ['newPassword' => 'GymPark-Takeover-2026!'])->assertStatus(404);
+        $admin->post("employees/$superId/reset-password")->assertStatus(404);
         $admin->post("employees/$superId/deactivate")->assertStatus(404);
         $admin->post("employees/$superId/send-credentials", ['temporaryPassword' => 'x'])->assertStatus(404);
-        $admin->post("members/$superId/change-password", ['newPassword' => 'GymPark-Takeover-2026!'])->assertStatus(404);
+        $admin->post("members/$superId/reset-password")->assertStatus(404);
         $created = $admin->post('employees', ['email' => 'wannabe@test.local', 'username' => 'wannabe.super', 'role' => 'SUPER_ADMIN', 'isAdmin' => true])->assertSuccessful()->json('account');
         $this->assertSame('ADMIN', $created['role']);
+        // The Super Admin resets an administrator's password, but does not choose it.
+        $super->post("employees/{$created['id']}/change-password", ['newPassword' => 'GymPark-SetBySuper-2026!'])->assertStatus(404);
+        $this->assertTrue($super->post("employees/{$created['id']}/reset-password")->assertSuccessful()->json('account.mustChangePassword'));
         $this->assertSame(0, DB::table('UserAccounts')->where('Role', 'SUPER_ADMIN')->where('Email', '!=', self::PROVIDER)->count());
         $this->login(self::PROVIDER, self::CHANGED)->get('auth/me')->assertOk();
     }

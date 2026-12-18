@@ -27,27 +27,31 @@ class AccountsAndSecurityTest extends TestCase
         foreach (['Hédi', 'ben', 'benali.hedi', '20123456', 'benali.hedi@test.local'] as $search) {
             $this->assertSame(1, $staff->get('members?search='.rawurlencode($search))->json('total'), $search);
         }
-        $reset = 'GymPark-SetByStaff-2026!';
-        $member->post("members/$id/change-password", ['newPassword' => $reset])->assertStatus(403);
-        $staff->post("members/$id/change-password", ['newPassword' => 'faible'])->assertStatus(400);
-        $staff->post("members/$id/change-password", ['newPassword' => $reset])->assertSuccessful();
+        $member->post("members/$id/reset-password")->assertStatus(403);
+        // Nobody chooses the password of another account: only a reset exists.
+        $staff->post("members/$id/change-password", ['newPassword' => 'GymPark-SetByStaff-2026!'])->assertStatus(404);
+        $member->get('auth/me')->assertOk();
+        $reset = $staff->post("members/$id/reset-password")->assertSuccessful()->json('temporaryPassword');
         $member->get('auth/me')->assertStatus(401);
-        $changed = $this->login('benali.hedi', $reset, false);
-        $this->assertFalse($changed->get('auth/me')->assertOk()->json('mustChangePassword'));
-        $staff->post("members/$id/send-credentials", ['temporaryPassword' => $reset])->assertStatus(409);
+        $restricted = $this->login('benali.hedi', $reset, false);
+        $restricted->get('spinning/me')->assertStatus(403);
+        $staff->post("members/$id/send-credentials", ['temporaryPassword' => $reset])->assertStatus(503);
         $staff->post("members/$id/deactivate")->assertSuccessful();
-        $changed->get('auth/me')->assertStatus(401);
+        $restricted->get('auth/me')->assertStatus(401);
         $staff->post("members/$id/reactivate")->assertSuccessful();
 
         $this->travelToInstant($this->now()->addHours(73));
-        // A password chosen by the administrator is permanent: it does not expire like a temporary one.
-        $this->anonymous()->post('auth/login', ['email' => 'benali.hedi', 'password' => $reset])->assertOk();
+        $this->anonymous()->post('auth/login', ['email' => 'benali.hedi', 'password' => $reset])->assertStatus(401);
 
         // Sessions are one hour long, so sign in again after the jump in time.
         $admin = $this->login(self::ADMIN, self::CHANGED);
         $first = $admin->get('auth/me')->json();
         [$second, $secondAccount] = $this->createAccount($admin, 'employees', 'admin.second', ['isAdmin' => true]);
         $this->assertSame('ADMIN', $secondAccount['role']);
+        // An administrator changes their own password, but only resets the one of another administrator.
+        $admin->post("employees/{$first['id']}/reset-password")->assertStatus(409);
+        $admin->get('auth/me')->assertOk();
+        $this->assertTrue($admin->post("employees/{$secondAccount['id']}/reset-password")->assertSuccessful()->json('account.mustChangePassword'));
         $admin->post("employees/{$secondAccount['id']}/deactivate")->assertSuccessful();
         $second->get('auth/me')->assertStatus(401);
         $admin->post("employees/{$first['id']}/deactivate")->assertStatus(409);
@@ -57,7 +61,7 @@ class AccountsAndSecurityTest extends TestCase
         $audit = $admin->get('spinning/audit')->assertOk();
         $this->assertStringNotContainsString($reset, $audit->getContent());
         $this->assertStringNotContainsString($temporary, $audit->getContent());
-        $this->assertContains('PasswordChanged', array_column($audit->json('items'), 'action'));
+        $this->assertContains('PasswordReset', array_column($audit->json('items'), 'action'));
     }
 
     public function test_usernames_are_lastname_dot_firstname_with_a_single_dot(): void

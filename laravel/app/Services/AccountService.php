@@ -242,22 +242,24 @@ class AccountService
         });
     }
 
-    /** The administrator chooses the new password: it replaces the old one at once, with no forced change afterwards. */
-    public function changePassword(string $id, string $role, string $password, string $actor): array
+    /**
+     * The password of somebody else's account is never chosen by hand: a random temporary one replaces it,
+     * and its owner must change it at the next sign-in. One's own password only changes through auth/change-password.
+     */
+    public function reset(string $id, string $role, string $actor): array
     {
-        Password::validate($password);
-
-        return Db::transaction(function () use ($id, $role, $password, $actor) {
+        return Db::transaction(function () use ($id, $role, $actor) {
             Db::lock('accounts');
             $a = $this->find($id, $role);
-            Sql::table('UserAccounts')->where('Id', $id)->update([
-                'PasswordHash' => Password::hash($password), 'MustChangePassword' => false, 'TemporaryPasswordExpiresAt' => null,
-                'LockedUntil' => null, 'FailedLoginAttempts' => 0,
-                'SessionVersion' => $a->SessionVersion + 1, 'UpdatedAt' => Time::stamp(), 'UpdatedByUserId' => $actor,
-            ]);
-            $this->audit('PasswordChanged', $a, $actor);
+            if ($a->Id === $actor) {
+                throw new ApiException(409, 'Votre propre mot de passe ne se réinitialise pas. Changez-le depuis « Mon mot de passe ».');
+            }
+            $temporary = Password::temporary();
+            Sql::table('UserAccounts')->where('Id', $id)->update(
+                ['SessionVersion' => $a->SessionVersion + 1, 'UpdatedAt' => Time::stamp(), 'UpdatedByUserId' => $actor] + $this->temporaryPasswordColumns($temporary));
+            $this->audit('PasswordReset', $a, $actor);
 
-            return self::dto(AuthService::accounts()->where('a.Id', $id)->first());
+            return ['account' => self::dto(AuthService::accounts()->where('a.Id', $id)->first()), 'temporaryPassword' => $temporary];
         });
     }
 }
