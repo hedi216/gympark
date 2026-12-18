@@ -2,6 +2,8 @@ import { Icon } from "../components/primitives/Icon";
 import { Link } from "react-router-dom";
 import { gallery, gym } from "../lib/gymInfo";
 import { ActivityCards, SectionHeading } from "../components/BrandSections";
+const TOUR_URL = "https://www.gympark.tn/360view/";
+
 export function Club() {
   return (
     <>
@@ -22,13 +24,18 @@ export function Club() {
           </Link>
         </div>
         <figure>
-          <img
-            src={gym.hero}
-            alt="Visuel de marque décoratif : athlète en entraînement"
-          />
-          <figcaption>
-            Univers visuel Gym Park · illustration de marque
-          </figcaption>
+          {/* A full page load: the tour is a static site, outside the application's routes. */}
+          <a className="tour-preview" href={TOUR_URL}>
+            <img
+              src="/brand/gym-park-visite-360.jpg"
+              alt="Aperçu de la visite virtuelle 360° : la salle Gym Park"
+              loading="lazy"
+            />
+            <span className="tour-badge">
+              Visite virtuelle 360° <Icon name="arrow" />
+            </span>
+          </a>
+          <figcaption>La salle Gym Park · cliquez pour la visiter à 360°</figcaption>
         </figure>
       </section>
       <section className="section classes-preview">

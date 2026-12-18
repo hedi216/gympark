@@ -4,10 +4,12 @@ export function Modal({
   title,
   children,
   onClose,
+  className,
 }: {
-  title: string;
+  title: ReactNode;
   children: ReactNode;
   onClose: () => void;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -25,7 +27,7 @@ export function Modal({
   }, []);
   return (
     <dialog
-      className="gp-modal"
+      className={className ? `gp-modal ${className}` : "gp-modal"}
       ref={ref}
       aria-labelledby={id}
       onCancel={(e) => {

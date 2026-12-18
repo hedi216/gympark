@@ -4,6 +4,7 @@ import {
   api,
   request,
   APP_URL,
+  useAuth,
   type Account,
   type AccountInput,
   type ProvisionedAccount,
@@ -31,6 +32,7 @@ export function AccountsPage({ kind }: { kind: Kind }) {
       account: Account;
       action: "reset" | "status" | "sanction";
     } | null>(null);
+  const { user } = useAuth();
   const query = new URLSearchParams({
     search,
     page: String(page),
@@ -124,12 +126,21 @@ export function AccountsPage({ kind }: { kind: Kind }) {
               >
                 Modifier
               </button>
-              <button
-                className="action-button secondary"
-                onClick={() => setConfirm({ account: a, action: "reset" })}
-              >
-                Réinitialiser le mot de passe
-              </button>
+              {a.id === user?.id ? (
+                <Link
+                  className="action-button secondary"
+                  to="/changer-mot-de-passe"
+                >
+                  Changer mon mot de passe
+                </Link>
+              ) : (
+                <button
+                  className="action-button secondary"
+                  onClick={() => setConfirm({ account: a, action: "reset" })}
+                >
+                  Réinitialiser le mot de passe
+                </button>
+              )}
               <button
                 className="action-button secondary"
                 onClick={() => setConfirm({ account: a, action: "status" })}
@@ -203,15 +214,24 @@ export function AccountsPage({ kind }: { kind: Kind }) {
             >
               Modifier les informations
             </button>
-            <button
-              className="action-button secondary"
-              onClick={() => {
-                setDetail(null);
-                setConfirm({ account: detail, action: "reset" });
-              }}
-            >
-              Réinitialiser le mot de passe
-            </button>
+            {detail.id === user?.id ? (
+              <Link
+                className="action-button secondary"
+                to="/changer-mot-de-passe"
+              >
+                Changer mon mot de passe
+              </Link>
+            ) : (
+              <button
+                className="action-button secondary"
+                onClick={() => {
+                  setDetail(null);
+                  setConfirm({ account: detail, action: "reset" });
+                }}
+              >
+                Réinitialiser le mot de passe
+              </button>
+            )}
             <button
               className="action-button secondary"
               onClick={() => {
@@ -250,7 +270,9 @@ export function AccountsPage({ kind }: { kind: Kind }) {
           <p>
             {confirm.action === "sanction"
               ? "Le compteur total et l’historique seront conservés. Cette action ne réactive pas un compte désactivé."
-              : "Les sessions existantes seront invalidées. L’historique et les sanctions sont conservés."}
+              : confirm.action === "reset"
+                ? "Un mot de passe temporaire sera créé, à envoyer par WhatsApp ou par e-mail. Les sessions existantes seront fermées et le changement de mot de passe sera obligatoire à la prochaine connexion."
+                : "Les sessions existantes seront invalidées. L’historique et les sanctions sont conservés."}
           </p>
           <ActionFeedback action={action} />
           <button
@@ -296,7 +318,8 @@ function AccountForm({
     [manual, setManual] = useState(account !== "new");
   const action = useAction();
   useEffect(() => {
-    if (manual) return;
+    // "nom.prenom" needs both names before anything can be proposed.
+    if (manual || !form.firstName?.trim() || !form.lastName?.trim()) return;
     let current = true;
     const timer = setTimeout(() => {
       request<{ username: string }>(
@@ -348,6 +371,14 @@ function AccountForm({
                 key === "email" ? "email" : key === "phone" ? "tel" : "text"
               }
               autoCapitalize={key === "username" ? "none" : undefined}
+              {...(key === "username" &&
+              (account === "new" || form.username !== account.username)
+                ? {
+                    pattern: "[A-Za-z0-9]+\\.[A-Za-z0-9]+",
+                    title:
+                      "Format nom.prenom : un seul point, sans espaces, accents ni tirets.",
+                  }
+                : {})}
               maxLength={key === "email" ? 254 : key === "phone" ? 40 : 100}
               value={form[key] || ""}
               onChange={(e) => {

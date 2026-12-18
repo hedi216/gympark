@@ -13,6 +13,18 @@ import { Home } from "./pages/Home";
 import { ComingSoon } from "./pages/ComingSoon";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
+import { APP_URL, PUBLIC_URL, useAuth } from "@gym-platform/api-client";
+import { ServiceUnavailable } from "./components/ServiceUnavailable";
+import { NEUTRAL_MESSAGE, useServiceSuspension } from "./lib/serviceSuspension";
+
+/** The session cookie and the API's accepted origin belong to the application host only. */
+function ToApplicationHost() {
+  const { pathname, search, hash } = useLocation();
+  useEffect(() => {
+    window.location.replace(`${APP_URL}${pathname}${search}${hash}`);
+  }, [pathname, search, hash]);
+  return null;
+}
 
 function ScrollToTop() {
   const { pathname, hash, key } = useLocation();
@@ -70,6 +82,17 @@ function App() {
     ["/connexion", "/changer-mot-de-passe", "/mot-de-passe-oublie"].includes(
       pathname,
     );
+  const { user, loading } = useAuth();
+  // A signed-in session learns of a suspension from its own API answers (503): only visitors need the status call.
+  const suspension = useServiceSuspension(isAppArea && !loading && !user);
+  // In-app navigation never reaches the server's redirect from the public host.
+  const { origin } = window.location;
+  if (
+    isAppArea &&
+    new URL(PUBLIC_URL).origin === origin &&
+    new URL(APP_URL).origin !== origin
+  )
+    return <ToApplicationHost />;
   // Older iOS home-screen shortcuts can retain "/" even after the manifest changes.
   // Redirect only an installed app, or the explicitly configured future app host.
   const standalone =
@@ -81,9 +104,18 @@ function App() {
   )
     return <Navigate to="/connexion" replace />;
 
+  // Suspended application: a neutral page for everyone, except the sign-in page and the Super Admin's session.
+  const suspended = isAppArea && suspension.suspended && user?.role !== "SUPER_ADMIN";
+  if (suspended && pathname !== "/connexion")
+    return <ServiceUnavailable message={suspension.message} />;
   const Content = pathname.startsWith("/equipe") ? "div" : "main";
   return (
     <>
+      {suspended && (
+        <p className="service-notice" role="status">
+          {NEUTRAL_MESSAGE}
+        </p>
+      )}
       <ScrollToTop />
       {!isAppArea && <Header />}
       <Content id="main">

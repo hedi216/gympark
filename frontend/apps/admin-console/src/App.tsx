@@ -16,10 +16,17 @@ import { ReservationsPage } from "./pages/ReservationsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { AuditPage } from "./pages/AuditPage";
+import { ProviderDashboardPage } from "./pages/provider/DashboardPage";
+import { PaymentsPage } from "./pages/provider/PaymentsPage";
+import { ServicesPage } from "./pages/provider/ServicesPage";
+import { NotificationSettingsPage } from "./pages/provider/NotificationSettingsPage";
+import { HistoryPage } from "./pages/provider/HistoryPage";
+import { ClientPaymentsPage } from "./pages/provider/ClientPaymentsPage";
+import { BillingBanners } from "./BillingBanners";
 import { Icon } from "./management";
 
 import "./App.css";
-function Guard({ admin = false }: { admin?: boolean }) {
+function Guard({ admin = false, provider = false }: { admin?: boolean; provider?: boolean }) {
   const { user, loading, error, refresh } = useAuth();
   if (loading)
     return <p className="loading-state">Vérification de la session…</p>;
@@ -34,7 +41,11 @@ function Guard({ admin = false }: { admin?: boolean }) {
   if (user.mustChangePassword)
     return <Navigate to="/changer-mot-de-passe" replace />;
   if (user.role === "MEMBER") return <Navigate to="/espace-membre" replace />;
-  if (admin && user.role !== "ADMIN")
+  // The Super Admin holds every administrator right; the provider screens are its alone.
+  if (
+    (admin && user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") ||
+    (provider && user.role !== "SUPER_ADMIN")
+  )
     return (
       <div className="content">
         <h1>Accès refusé</h1>
@@ -50,15 +61,24 @@ function Shell() {
   const { user, logout } = useAuth();
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
+  const administrator = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+  const providerLinks = [
+    ["/prestataire", "Tableau de bord", "home"],
+    ["/prestataire/paiements", "Gestion des paiements", "wallet"],
+    ["/prestataire/services", "Contrôle des services", "shield"],
+    ["/prestataire/notifications", "Notifications", "bell"],
+    ["/prestataire/historique", "Historique et audit", "history"],
+  ];
   const links = [
     ["/", "Tableau de bord", "home"],
     ["/adherents", "Adhérents", "users"],
-    ...(user?.role === "ADMIN" ? [["/employes", "Employés", "users"]] : []),
+    ...(administrator ? [["/employes", "Employés", "users"]] : []),
     ["/salle", "Salle de Spinning", "bike"],
     ["/seances", "Séances de Spinning", "calendar"],
     ["/reservations", "Réservations et présences", "check"],
-    ...(user?.role === "ADMIN"
+    ...(administrator
       ? [
+          ["/paiements", "Paiements", "wallet"],
           ["/parametres", "Paramètres", "settings"],
           ["/historique", "Historique des actions", "history"],
         ]
@@ -67,11 +87,16 @@ function Shell() {
   return (
     <div className="shell">
       <aside className={open ? "nav-open" : ""}>
-        <a href={PUBLIC_URL}>
+        {/* Internal route: the public site is another origin, outside the installed app and its session. */}
+        <Link to="/equipe" onClick={() => setOpen(false)}>
           <img src={config.logo} alt="Gym Park" width="85" height="85" />
-        </a>
+        </Link>
         <p className="eyebrow">
-          {user?.role === "ADMIN" ? "Espace administrateur" : "Espace employé"}
+          {user?.role === "SUPER_ADMIN"
+            ? "Espace Super Admin"
+            : user?.role === "ADMIN"
+              ? "Espace administrateur"
+              : "Espace employé"}
         </p>
         <button
           className="staff-menu"
@@ -95,7 +120,30 @@ function Shell() {
               {label}
             </NavLink>
           ))}
+          {user?.role === "SUPER_ADMIN" && (
+            <>
+              <p className="nav-group">Comeleon Studio</p>
+              {providerLinks.map(([to, label, icon]) => (
+                <NavLink
+                  end={to === "/prestataire"}
+                  key={to}
+                  to={`/equipe${to}`}
+                  onClick={() => setOpen(false)}
+                >
+                  <Icon name={icon} />
+                  {label}
+                </NavLink>
+              ))}
+            </>
+          )}
         </nav>
+        <Link
+          className="logout-button"
+          to="/changer-mot-de-passe"
+          onClick={() => setOpen(false)}
+        >
+          Mon mot de passe
+        </Link>
         <button
           className="logout-button"
           onClick={() => void logout().catch((e) => setError(errorMessage(e)))}
@@ -110,7 +158,12 @@ function Shell() {
             {config.city} / {config.name}
           </span>
           <span>
-            {user?.email} · {user?.role === "ADMIN" ? "ADMIN" : "EMPLOYÉ"}
+            {user?.email} ·{" "}
+            {user?.role === "SUPER_ADMIN"
+              ? "SUPER ADMIN"
+              : user?.role === "ADMIN"
+                ? "ADMIN"
+                : "EMPLOYÉ"}
           </span>
         </header>
         {error && (
@@ -118,6 +171,7 @@ function Shell() {
             {error}
           </p>
         )}
+        {user?.role === "ADMIN" && <BillingBanners />}
         <div className="content">
           <Outlet />
         </div>
@@ -149,8 +203,19 @@ export default function App() {
                 path="employes"
                 element={<AccountsPage key="employees" kind="employees" />}
               />
+              <Route path="paiements" element={<ClientPaymentsPage />} />
               <Route path="parametres" element={<SettingsPage />} />
               <Route path="historique" element={<AuditPage />} />
+            </Route>
+            <Route element={<Guard provider />}>
+              <Route path="prestataire" element={<ProviderDashboardPage />} />
+              <Route path="prestataire/paiements" element={<PaymentsPage />} />
+              <Route path="prestataire/services" element={<ServicesPage />} />
+              <Route
+                path="prestataire/notifications"
+                element={<NotificationSettingsPage />}
+              />
+              <Route path="prestataire/historique" element={<HistoryPage />} />
             </Route>
             <Route path="salle" element={<RoomPage />} />
             <Route path="seances" element={<SessionsPage />} />

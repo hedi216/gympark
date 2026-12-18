@@ -16,6 +16,15 @@ import type {
   Subscription,
   Payment,
   CheckIn,
+  Due,
+  DueInput,
+  BillingBanner,
+  ServicesOverview,
+  BillingRecipient,
+  BillingAuditEntry,
+  BillingNotification,
+  BillingDashboard,
+  PaymentsOverview,
 } from "./types";
 export * from "./types";
 export { AuthProvider } from "./AuthProvider";
@@ -38,6 +47,7 @@ export const PUBLIC_URL = (
   import.meta.env.VITE_PUBLIC_SITE_URL || APP_URL
 ).replace(/\/$/, "");
 export function accountHome(role: AuthUser["role"]) {
+  if (role === "SUPER_ADMIN") return "/equipe/prestataire";
   return role === "MEMBER" ? "/espace-membre" : "/equipe";
 }
 export class ApiError extends Error {
@@ -70,6 +80,13 @@ export async function request<T>(
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
+    // Suspended service: the application shows its neutral page (the message is the server's, never a reason).
+    if (response.status === 503 && body.code === "service_suspended")
+      window.dispatchEvent(
+        new CustomEvent("gympark-service-suspended", {
+          detail: { message: body.title as string },
+        }),
+      );
     if (response.status === 401 && !path.startsWith("/auth/"))
       window.dispatchEvent(new Event("gympark-session-expired"));
     const validation = body.errors
@@ -92,6 +109,7 @@ export async function request<T>(
   }
   return response.status === 204 ? (undefined as T) : response.json();
 }
+const page = (n: number) => `?page=${n}`;
 export const api = {
   auth: {
     me: () => request<AuthUser>("/auth/me"),
@@ -108,6 +126,62 @@ export const api = {
         confirmPassword,
       }),
     logout: () => request<void>("/auth/logout", "POST"),
+  },
+  billing: {
+    dashboard: () => request<BillingDashboard>("/billing/dashboard"),
+    payments: () => request<PaymentsOverview>("/billing/payments"),
+    banners: () => request<{ items: BillingBanner[] }>("/billing/banners"),
+    serviceStatus: () =>
+      request<{ app: boolean }>("/public/service-status"),
+    dues: (archived = false) =>
+      request<{ items: Due[] }>(`/billing/dues?archived=${archived}`),
+    createDue: (input: DueInput) =>
+      request<Due>("/billing/dues", "POST", input),
+    updateDue: (id: string, input: DueInput) =>
+      request<Due>(`/billing/dues/${id}`, "PUT", input),
+    archiveDue: (id: string) =>
+      request<Due>(`/billing/dues/${id}/archive`, "POST", { confirm: true }),
+    payDue: (id: string) => request<Due>(`/billing/dues/${id}/pay`, "POST"),
+    unpayDue: (id: string) =>
+      request<Due>(`/billing/dues/${id}/unpay`, "POST", { confirm: true }),
+    services: () => request<ServicesOverview>("/billing/services"),
+    suspendService: (key: string, note: string) =>
+      request<ServicesOverview>(`/billing/services/${key}/suspend`, "POST", {
+        confirm: true,
+        note,
+      }),
+    resumeService: (key: string) =>
+      request<ServicesOverview>(`/billing/services/${key}/resume`, "POST", {
+        confirm: true,
+      }),
+    recipients: () =>
+      request<{ items: BillingRecipient[] }>("/billing/recipients"),
+    addRecipient: (email: string, isActive: boolean) =>
+      request<BillingRecipient>("/billing/recipients", "POST", {
+        email,
+        isActive,
+      }),
+    updateRecipient: (id: string, email: string, isActive: boolean) =>
+      request<BillingRecipient>(`/billing/recipients/${id}`, "PUT", {
+        email,
+        isActive,
+      }),
+    deleteRecipient: (id: string) =>
+      request<void>(`/billing/recipients/${id}`, "DELETE"),
+    notifications: (n: number) =>
+      request<{
+        items: BillingNotification[];
+        total: number;
+        page: number;
+        pageSize: number;
+      }>(`/billing/notifications${page(n)}`),
+    audit: (n: number) =>
+      request<{
+        items: BillingAuditEntry[];
+        total: number;
+        page: number;
+        pageSize: number;
+      }>(`/billing/audit${page(n)}`),
   },
   accounts: (kind: "members" | "employees") => ({
     list: (query = "") => request<Page<Account>>(`/${kind}?${query}`),

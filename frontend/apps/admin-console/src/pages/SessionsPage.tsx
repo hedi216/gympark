@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { request, errorMessage } from "@gym-platform/api-client";
 import { Modal } from "@gym-platform/design-system";
@@ -211,7 +211,7 @@ export function SessionsPage() {
         <section>
           <h2>Planning</h2>
           <SessionList
-            sessions={sessions.data || []}
+            sessions={sessions.data}
             onEdit={setEdit}
             onCancel={setCancel}
           />
@@ -261,7 +261,7 @@ function SessionList({
   onEdit,
   onCancel,
 }: {
-  sessions: Session[];
+  sessions: Session[] | null;
   onEdit: (s: Session) => void;
   onCancel: (s: Session) => void;
 }) {
@@ -272,9 +272,16 @@ function SessionList({
       ? `/spinning/manage/sessions?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}`
       : null,
   );
-  const list = custom.data || sessions;
+  const list = custom.data || sessions || [];
   const refreshCustom = custom.refresh;
+  // Reload the filtered list after the parent list changed (creation, edit, cancellation), not for its first load.
+  const loaded = useRef(false);
   useEffect(() => {
+    if (sessions === null) return;
+    if (!loaded.current) {
+      loaded.current = true;
+      return;
+    }
     void refreshCustom();
   }, [sessions, refreshCustom]);
   return (

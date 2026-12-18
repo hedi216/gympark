@@ -7,6 +7,7 @@ const actions: Record<string, string> = {
   AccountDeactivated: "Compte désactivé",
   RoleChanged: "Rôle modifié",
   PasswordReset: "Mot de passe réinitialisé",
+  PasswordChanged: "Mot de passe changé",
   CredentialsEmailAccepted: "E-mail accepté par SMTP",
   LayoutCreated: "Plan enregistré",
   SessionCreated: "Séance créée",
@@ -30,8 +31,11 @@ export function AuditPage() {
       entityType: string;
       entityId: string;
       actor: string;
+      actorName?: string;
+      actorRole?: string;
+      target?: string;
+      changes?: { field: string; before: string | null; after: string }[];
       createdAt: string;
-      details: string;
     }[];
   }>(`/spinning/audit?page=${page}`);
   return (
@@ -45,16 +49,31 @@ export function AuditPage() {
             <strong>{actions[a.action] || a.action}</strong>
             <span>{dateLabel(a.createdAt)}</span>
           </div>
-          <p>Par {a.actor}</p>
-          <p>
-            {a.entityType} · {a.entityId}
-          </p>
-          {a.details && (
-            <details>
-              <summary>Détails de la modification</summary>
-              <pre className="audit-details">{a.details}</pre>
-            </details>
+          {a.target && <p>{a.target}</p>}
+          {!!a.changes?.length && (
+            <table className="audit-changes">
+              <thead>
+                <tr>
+                  <th scope="col">Modification</th>
+                  <th scope="col">Ancienne valeur</th>
+                  <th scope="col">Nouvelle valeur</th>
+                </tr>
+              </thead>
+              <tbody>
+                {a.changes.map((c) => (
+                  <tr key={c.field}>
+                    <th scope="row">{c.field}</th>
+                    <td>{c.before ?? "—"}</td>
+                    <td>{c.after}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
+          <p>
+            {a.changes?.length ? "Modifié par" : "Fait par"} :{" "}
+            {[a.actorName || a.actor, a.actorRole].filter(Boolean).join(" · ")}
+          </p>
         </article>
       ))}
       <div className="pagination">

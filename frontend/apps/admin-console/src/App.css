@@ -66,6 +66,12 @@
 .team-app .shell > aside img {
   object-fit: contain;
 }
+/* On a short window the sidebar scrolls; its items must never be squeezed into each other. */
+@media (min-width: 801px) {
+  .team-app .shell > aside > * {
+    flex-shrink: 0;
+  }
+}
 .team-app .shell > aside > a:last-child {
   color: #a9b1ab;
   font-size: 14px;
@@ -342,7 +348,7 @@
   overflow-x: auto;
   max-width: 100%;
   padding: 24px 0;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: contain;
 }
 .team-app .room-plan {
   width: max-content;
@@ -546,13 +552,28 @@
   color: #a9cf03;
   margin-right: 12px;
 }
-.team-app .audit-details {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 350px;
-  overflow-y: auto;
-  color: #abb6ad;
+.team-app .audit-changes {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 12px 0;
   font-size: 14px;
+}
+.team-app .audit-changes th,
+.team-app .audit-changes td {
+  padding: 8px 10px 8px 0;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #29322d;
+}
+.team-app .audit-changes thead th {
+  color: #8f998f;
+  font-size: 12px;
+  font-weight: 500;
+}
+.team-app .audit-changes td:last-child {
+  color: #badd1b;
 }
 .team-app .details-row {
   display: flex;
@@ -627,6 +648,8 @@
 @media (max-width: 800px) {
   .team-app .shell {
     grid-template-columns: 1fr;
+    /* A short page must not stretch the top bar. */
+    grid-template-rows: auto 1fr;
   }
   .team-app .shell > aside {
     height: auto;
@@ -771,4 +794,371 @@
 .team-app h3 {
   text-transform: none;
   letter-spacing: normal;
+}
+
+/* ---------------------------------------------------------------- Super Admin (provider) module */
+.team-app .nav-group {
+  margin: 18px 0 6px;
+  padding-top: 14px;
+  border-top: 1px solid #2c3630;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8f998f;
+}
+.team-app .action-button.danger {
+  background: #ff6b6f;
+  border-color: #ff6b6f;
+  color: #1a0a0b;
+}
+.team-app .billing-banners {
+  display: grid;
+  gap: 10px;
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: 20px 36px 0;
+}
+.team-app .billing-banner {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1px solid;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.team-app .billing-banner-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 14px;
+}
+.team-app .billing-banner[data-level="info"] {
+  background: #2a2410;
+  border-color: #8a7220;
+  color: #f7e7a8;
+}
+.team-app .billing-banner[data-level="info"] .billing-banner-icon {
+  background: #e3b341;
+  color: #231c05;
+}
+.team-app .billing-banner[data-level="late"] {
+  background: #2d1b0c;
+  border-color: #b8651b;
+  color: #ffd9b3;
+}
+.team-app .billing-banner[data-level="late"] .billing-banner-icon {
+  background: #f08a24;
+  color: #2a1503;
+}
+.team-app .billing-banner[data-level="critical"] {
+  background: #3a1214;
+  border-color: #ff6b6f;
+  border-width: 2px;
+  color: #ffe1e2;
+  font-weight: 600;
+  box-shadow: 0 0 0 4px rgba(255, 107, 111, 0.12);
+}
+.team-app .billing-banner[data-level="critical"] .billing-banner-icon {
+  background: #ff6b6f;
+  color: #2b0709;
+}
+.team-app .billing-more {
+  justify-self: start;
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: #b4bdb6;
+  font-size: 13px;
+  text-decoration: underline;
+}
+.team-app .due-status {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.team-app .due-status[data-status="paid"] {
+  background: #1c2518;
+  border-color: #3c4c2d;
+  color: #a9cf03;
+}
+.team-app .due-status[data-status="pending"] {
+  background: #2a2410;
+  border-color: #8a7220;
+  color: #e3b341;
+}
+.team-app .due-status[data-status="overdue"] {
+  background: #2d1b0c;
+  border-color: #b8651b;
+  color: #f08a24;
+}
+.team-app .due-status[data-status="imminent"],
+.team-app .due-status[data-status="suspended"] {
+  background: #3a1214;
+  border-color: #ff6b6f;
+  color: #ff8a8d;
+}
+.team-app .due-status[data-status="archived"] {
+  background: #1b1f1d;
+  border-color: #3a423e;
+  color: #b4bdb6;
+}
+.team-app .due-card[data-archived="true"] {
+  opacity: 0.7;
+}
+.team-app .due-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.team-app .due-head h2 {
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+.team-app .due-amount {
+  margin-top: 6px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #a9cf03;
+}
+.team-app .due-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px 24px;
+  margin: 20px 0 14px;
+}
+.team-app .due-facts dt {
+  font-size: 12px;
+  color: #8f998f;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.team-app .due-facts dd {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+.team-app .due-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.team-app .due-tags span {
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: #1c251f;
+  font-size: 12px;
+  color: #b4bdb6;
+}
+.team-app .due-options {
+  display: grid;
+  gap: 12px;
+  border: 1px solid #2c3630;
+  border-radius: 12px;
+  padding: 16px;
+}
+.team-app .due-options legend {
+  padding: 0 8px;
+  font-size: 13px;
+  color: #b4bdb6;
+}
+.team-app .check-field small {
+  display: block;
+  color: #8f998f;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.team-app .provider-stats article[data-alert="true"] strong {
+  color: #f08a24;
+}
+.team-app .provider-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+.team-app .provider-stats strong {
+  font-size: clamp(22px, 2.2vw, 28px);
+  white-space: nowrap;
+}
+.team-app .provider-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #222b26;
+}
+.team-app .provider-line:last-of-type {
+  border-bottom: 0;
+}
+.team-app .provider-line small {
+  display: block;
+  color: #8f998f;
+  margin-top: 2px;
+}
+.team-app .service-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+  margin: 16px 0 22px;
+}
+.team-app .service-grid.wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+}
+.team-app .service-card {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 14px;
+  background: #1c251f;
+  border: 1px solid #2f3a33;
+}
+.team-app .service-card[data-suspended="true"] {
+  background: #2a1315;
+  border-color: #7a2a2d;
+}
+.team-app .service-state {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a9cf03;
+}
+.team-app .service-card[data-suspended="true"] .service-state {
+  color: #ff8a8d;
+}
+.team-app .service-panel[data-suspended="true"] {
+  border-color: #7a2a2d;
+}
+.team-app .service-includes {
+  margin: 18px 0;
+  padding-left: 20px;
+  list-style: disc;
+  color: #c3cbc5;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.team-app .service-hint {
+  font-size: 13px;
+  color: #8f998f;
+  margin: 12px 0;
+}
+.team-app .recipient-form {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.team-app .recipient-form .form-field {
+  flex: 1 1 280px;
+}
+.team-app .recipient-row {
+  padding: 14px 0;
+  border-top: 1px solid #222b26;
+}
+.team-app .recipient-row[data-active="false"] strong {
+  color: #8f998f;
+}
+.team-app .tab-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.team-app .tab-bar [aria-selected="true"] {
+  background: #a9cf03;
+  color: #090b0c;
+  border-color: #a9cf03;
+}
+.team-app .table-scroll {
+  overflow-x: auto;
+  border: 1px solid #2c3630;
+  border-radius: 14px;
+}
+.team-app .provider-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.team-app .provider-table th,
+.team-app .provider-table td {
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #222b26;
+}
+.team-app .provider-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #8f998f;
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  .team-app .provider-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .team-app .billing-banners {
+    padding: 14px 16px 0;
+  }
+  .team-app .due-head h2 {
+    font-size: 22px;
+  }
+}
+.team-app .filter-bar .check-field,
+.team-app .recipient-form + .check-field,
+.team-app .gp-modal > .check-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.team-app .check-field input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  accent-color: #a9cf03;
+  flex-shrink: 0;
+}
+.team-app .table-actions .action-button:not(.secondary):not(.danger) {
+  color: #090b0c;
+}
+@media (max-width: 800px) {
+  .team-app .provider-table thead {
+    position: absolute;
+    left: -9999px;
+  }
+  .team-app .provider-table tr {
+    display: block;
+    padding: 12px 0;
+    border-bottom: 1px solid #222b26;
+  }
+  .team-app .provider-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    border: 0;
+    padding: 6px 14px;
+    text-align: right;
+  }
+  .team-app .provider-table td[data-label]::before {
+    content: attr(data-label);
+    color: #8f998f;
+    text-align: left;
+  }
 }

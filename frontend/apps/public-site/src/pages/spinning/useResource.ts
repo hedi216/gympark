@@ -23,7 +23,15 @@ export function useResource<T>(path: string | null) {
   useEffect(() => {
     setData(null); setError(""); setLoading(Boolean(path));
     void refresh();
-    const visibleRefresh = () => { if (document.visibilityState === "visible") void refresh(); };
+    // Returning to a tab fires "focus" and "visibilitychange" together: one refresh, not two.
+    let lastAuto = 0;
+    const visibleRefresh = () => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastAuto < 1000) return;
+      lastAuto = now;
+      void refresh();
+    };
     const interval = window.setInterval(visibleRefresh, 15000);
     window.addEventListener("focus", visibleRefresh);
     document.addEventListener("visibilitychange", visibleRefresh);

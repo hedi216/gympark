@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { accountHome, errorMessage, useAuth } from "@gym-platform/api-client";
 import { AuthLayout } from "../components/auth/AuthLayout";
 import { TextField } from "../components/primitives/TextField";
@@ -34,7 +34,7 @@ export function ChangePassword() {
   return (
     <AuthLayout
       title="Changer mon mot de passe"
-      subtitle="Avant de continuer, choisissez un mot de passe personnel : 12 caractères minimum, avec majuscule, minuscule, chiffre et symbole."
+      subtitle={`${user.mustChangePassword ? "Avant de continuer, choisissez" : "Choisissez"} un mot de passe personnel : 12 caractères minimum, avec majuscule, minuscule, chiffre et symbole.`}
       onSubmit={submit}
       footer={
         <>
@@ -46,20 +46,26 @@ export function ChangePassword() {
           <Button type="submit" disabled={busy}>
             {busy ? "Enregistrement…" : "Enregistrer mon mot de passe"}
           </Button>
-          <button
-            className="logout-button"
-            type="button"
-            onClick={() =>
-              void logout().catch((e) => setError(errorMessage(e)))
-            }
-          >
-            Se déconnecter
-          </button>
+          {user.mustChangePassword ? (
+            <button
+              className="logout-button"
+              type="button"
+              onClick={() =>
+                void logout().catch((e) => setError(errorMessage(e)))
+              }
+            >
+              Se déconnecter
+            </button>
+          ) : (
+            <Link className="logout-button" to={accountHome(user.role)}>
+              Annuler
+            </Link>
+          )}
         </>
       }
     >
       <TextField
-        label="Mot de passe temporaire / actuel"
+        label={user.mustChangePassword ? "Mot de passe temporaire / actuel" : "Mot de passe actuel"}
         type="password"
         value={current}
         onChange={setCurrent}

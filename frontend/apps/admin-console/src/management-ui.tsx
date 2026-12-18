@@ -15,6 +15,9 @@ export function Icon({ name = "bike" }: { name?: string }) {
       "M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8",
     history: "M4 8a9 9 0 1 1-1 8M4 3v5h5M12 7v6l4 2",
     logout: "M9 3H3v18h6M8 12h13M17 8l4 4-4 4",
+    wallet: "M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zm0 0V6a2 2 0 0 1 2-2h12M16 14h2",
+    shield: "M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3zM9 12l2 2 4-4",
+    bell: "M6 17V11a6 6 0 1 1 12 0v6l2 2H4l2-2zM10 21h4",
   };
   return (
     <svg

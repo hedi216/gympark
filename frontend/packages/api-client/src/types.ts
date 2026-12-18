@@ -1,4 +1,4 @@
-export type Role = "ADMIN" | "EMPLOYEE" | "MEMBER";
+export type Role = "SUPER_ADMIN" | "ADMIN" | "EMPLOYEE" | "MEMBER";
 export interface AuthUser {
   id: string;
   email: string;
@@ -167,4 +167,122 @@ export interface MembershipPlan {
   loyaltyPointsAwarded: number;
   recommended: boolean;
   benefits: string[];
+}
+
+export type DueStatus =
+  | "paid"
+  | "pending"
+  | "overdue"
+  | "imminent"
+  | "suspended";
+export type ServiceKey = "app" | "site";
+export interface Due {
+  id: string;
+  title: string;
+  /** TND, always three decimals ("200.000"). */
+  amount: string;
+  dueDate: string;
+  suspensionDate: string | null;
+  isPaid: boolean;
+  paidAt: string | null;
+  paidOn: string | null;
+  showBanner: boolean;
+  remindersEnabled: boolean;
+  isRecurring: boolean;
+  suspendApp: boolean;
+  suspendSite: boolean;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+  status: DueStatus;
+  previousDueId: string | null;
+  nextDueId: string | null;
+  services: ServiceKey[];
+}
+export interface DueInput {
+  title: string;
+  amount: string;
+  dueDate: string;
+  suspensionDate: string | null;
+  showBanner: boolean;
+  remindersEnabled: boolean;
+  isRecurring: boolean;
+  suspendApp: boolean;
+  suspendSite: boolean;
+  isPaid?: boolean;
+}
+export interface BillingBanner {
+  id: string;
+  level: "critical" | "late" | "info";
+  title: string;
+  message: string;
+}
+export interface ServiceInfo {
+  key: ServiceKey;
+  label: string;
+  suspended: boolean;
+  manual: boolean;
+  manualNote: string | null;
+  manualSince: string | null;
+  dueCauses: { id: string; title: string; suspensionDate: string }[];
+  appliedAt: string | null;
+  includes: string[];
+}
+export interface ServicesOverview {
+  items: ServiceInfo[];
+  siteFlag: { configured: boolean; present: boolean | null };
+}
+export interface BillingRecipient {
+  id: string;
+  email: string;
+  isActive: boolean;
+  createdAt: string;
+}
+export interface BillingAuditEntry {
+  id: string;
+  at: string;
+  action: string;
+  label: string;
+  actor: string;
+  summary: string;
+}
+export interface BillingNotification {
+  id: string;
+  dueId: string | null;
+  dueTitle: string | null;
+  kind: string;
+  kindLabel: string;
+  recipient: string;
+  scheduledFor: string;
+  sentAt: string | null;
+  status: "Pending" | "Sent" | "Failed" | "Cancelled";
+  attempts: number;
+  error: string | null;
+}
+export interface BillingDashboard {
+  today: string;
+  totals: { total: string; paid: string; remaining: string };
+  counts: { pending: number; overdue: number };
+  upcomingDues: Due[];
+  upcomingSuspensions: Due[];
+  services: ServiceInfo[];
+  recentActivity: BillingAuditEntry[];
+  recipientsActive: number;
+}
+
+/** Read-only payment line shown to the Gym Park administrator. */
+export interface PaymentLine {
+  id: string;
+  title: string;
+  amount: string;
+  dueDate: string;
+  suspensionDate: string | null;
+  paidOn: string | null;
+  status: DueStatus;
+}
+export interface PaymentsOverview {
+  today: string;
+  totals: { paid: string; remaining: string };
+  paid: PaymentLine[];
+  upcoming: PaymentLine[];
 }
